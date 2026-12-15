@@ -1,15 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import * as polyline from '@mapbox/polyline';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import type { Activity } from '@/types';
 import { MAPBOX_TOKEN } from '@/config';
+import { useYearRoutes } from '@/hooks/useActivities';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
 interface RouteMapProps {
   activities: Activity[];
+  activeYear: number;
   selectedActivity?: Activity | null;
   dark?: boolean;
   onClearSelection?: () => void;
@@ -17,6 +19,7 @@ interface RouteMapProps {
 
 export function RouteMap({
   activities,
+  activeYear,
   selectedActivity,
   dark,
   onClearSelection,
@@ -29,6 +32,15 @@ export function RouteMap({
     ? 'mapbox://styles/mapbox/dark-v11'
     : 'mapbox://styles/mapbox/light-v11';
 
+  const routeYears = useMemo(() => {
+    if (selectedActivity) {
+      return [new Date(selectedActivity.start_date_local).getFullYear()];
+    }
+    return [activeYear];
+  }, [selectedActivity, activeYear]);
+
+  const { routes, loading } = useYearRoutes(routeYears);
+
   function updateRoutes() {
     if (!map.current) return;
 
@@ -37,10 +49,13 @@ export function RouteMap({
     if (map.current.getLayer('selected')) map.current.removeLayer('selected');
     if (map.current.getSource('selected')) map.current.removeSource('selected');
 
-    if (selectedActivity?.summary_polyline) {
-      const coords = polyline
-        .decode(selectedActivity.summary_polyline)
-        .map(([lat, lng]) => [lng, lat]);
+    if (selectedActivity) {
+      const poly =
+        selectedActivity.summary_polyline ??
+        routes[String(selectedActivity.run_id)];
+      if (!poly) return;
+
+      const coords = polyline.decode(poly).map(([lat, lng]) => [lng, lat]);
 
       map.current.addSource('selected', {
         type: 'geojson',
@@ -69,11 +84,10 @@ export function RouteMap({
     }
 
     const features = activities
-      .filter((a) => a.summary_polyline)
       .map((a) => {
-        const coords = polyline
-          .decode(a.summary_polyline!)
-          .map(([lat, lng]) => [lng, lat]);
+        const poly = a.summary_polyline ?? routes[String(a.run_id)];
+        if (!poly) return null;
+        const coords = polyline.decode(poly).map(([lat, lng]) => [lng, lat]);
         return {
           type: 'Feature' as const,
           properties: { type: a.type },
@@ -82,7 +96,8 @@ export function RouteMap({
             coordinates: coords,
           },
         };
-      });
+      })
+      .filter((f): f is NonNullable<typeof f> => f !== null);
 
     if (features.length === 0) return;
 
@@ -163,7 +178,7 @@ export function RouteMap({
     } else {
       map.current?.once('style.load', () => updateRoutes());
     }
-  }, [activities, selectedActivity]);
+  }, [activities, selectedActivity, routes]);
 
   return (
     <Card className="relative h-[280px] gap-0 overflow-hidden p-0">
@@ -178,6 +193,11 @@ export function RouteMap({
           <ArrowLeft className="size-3.5" />
           Overview
         </Button>
+      )}
+      {loading && (
+        <div className="bg-background/80 text-muted-foreground pointer-events-none absolute top-3 right-12 z-10 flex items-center gap-1 rounded-md px-2 py-1 text-[11px] shadow-xs backdrop-blur-xs">
+          <Loader2 className="size-3 animate-spin" />
+        </div>
       )}
       <div ref={mapContainer} className="h-full w-full" />
     </Card>

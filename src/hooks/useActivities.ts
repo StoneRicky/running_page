@@ -1,11 +1,12 @@
-import { useMemo } from 'react';
-import type { Activity, SportFilter } from '@/types';
+import { useEffect, useMemo, useState } from 'react';
+import type { Activity, RouteMapDict, SportFilter, SummaryData } from '@/types';
+
+const DATA_BASE = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/data`;
 
 // Canonical province extraction — handles all 3 location_country formats,
 // only returns Chinese provinces (filters out foreign locations).
 export function extractProvince(loc: string | null): string | null {
   if (!loc || loc === 'None') return null;
-  // Format 1: Python dict string {'country':'中国','province':'河南省',...}
   if (loc.startsWith('{')) {
     try {
       const d = JSON.parse(
@@ -17,7 +18,6 @@ export function extractProvince(loc: string | null): string | null {
     }
     return null;
   }
-  // Format 2 & 3: search for full province names first
   const provincePatterns = [
     '北京市',
     '天津市',
@@ -57,7 +57,6 @@ export function extractProvince(loc: string | null): string | null {
   for (const p of provincePatterns) {
     if (loc.includes(p)) return p;
   }
-  // Fuzzy: short names → full names
   const fuzzy: [string, string][] = [
     ['上海', '上海市'],
     ['北京', '北京市'],
@@ -152,40 +151,175 @@ export function getAvailableYears(activities: Activity[]): number[] {
   return Array.from(years).sort((a, b) => b - a);
 }
 
-// Async data loading (fetch-based, compatible with Suspense)
-import activitiesUrl from '@/static/activities.json?url';
+// ── Sharded Data Loader & Caches ──────────────────────────────────────────────
 
-let activityDataCache: Activity[] | null = null;
-let activityDataError: unknown = null;
-let activityDataPromise: Promise<Activity[]> | null = null;
+export interface InitialActivityPayload {
+  summary: SummaryData;
+  initialActivitiesByYear: Record<number, Activity[]>;
+}
 
-const loadActivityData = () => {
-  activityDataPromise ??= fetch(activitiesUrl)
-    .then((response) => {
-      if (!response.ok)
-        throw new Error(`Failed to load activities: ${response.status}`);
-      return response.json() as Promise<Activity[]>;
-    })
-    .then((data) => {
-      activityDataCache = data;
-      return data;
+const yearActivitiesCache = new Map<number, Activity[]>();
+const yearActivitiesPromises = new Map<number, Promise<Activity[]>>();
+
+const yearRoutesCache = new Map<number, RouteMapDict>();
+const yearRoutesPromises = new Map<number, Promise<RouteMapDict>>();
+
+let initialDataCache: InitialActivityPayload | null = null;
+let initialDataError: unknown = null;
+let initialDataPromise: Promise<InitialActivityPayload> | null = null;
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to load ${url}: ${response.status}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function loadYearActivities(year: number): Promise<Activity[]> {
+  const cached = yearActivitiesCache.get(year);
+  if (cached) return cached;
+
+  let pending = yearActivitiesPromises.get(year);
+  if (!pending) {
+    pending = fetchJson<Activity[]>(`${DATA_BASE}/activities/${year}.json`)
+      .then((data) => {
+        yearActivitiesCache.set(year, data);
+        return data;
+      })
+      .finally(() => {
+        yearActivitiesPromises.delete(year);
+      });
+    yearActivitiesPromises.set(year, pending);
+  }
+  return pending;
+}
+
+export async function loadYearsActivities(
+  years: number[]
+): Promise<Record<number, Activity[]>> {
+  const uniqueYears = Array.from(new Set(years));
+  const entries = await Promise.all(
+    uniqueYears.map(async (yr) => [yr, await loadYearActivities(yr)] as const)
+  );
+  return Object.fromEntries(entries);
+}
+
+export async function loadYearRoutes(year: number): Promise<RouteMapDict> {
+  const cached = yearRoutesCache.get(year);
+  if (cached) return cached;
+
+  let pending = yearRoutesPromises.get(year);
+  if (!pending) {
+    pending = fetchJson<RouteMapDict>(`${DATA_BASE}/routes/${year}.json`)
+      .then((data) => {
+        yearRoutesCache.set(year, data);
+        return data;
+      })
+      .finally(() => {
+        yearRoutesPromises.delete(year);
+      });
+    yearRoutesPromises.set(year, pending);
+  }
+  return pending;
+}
+
+export function useYearRoutes(years: number[]): {
+  routes: RouteMapDict;
+  loading: boolean;
+} {
+  const key = Array.from(new Set(years))
+    .sort((a, b) => b - a)
+    .join(',');
+  const [routes, setRoutes] = useState<RouteMapDict>(() => {
+    const initial: RouteMapDict = {};
+    for (const yr of years) {
+      const cached = yearRoutesCache.get(yr);
+      if (cached) Object.assign(initial, cached);
+    }
+    return initial;
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const targetYears = key
+      ? key
+          .split(',')
+          .map((s) => Number(s))
+          .filter((n) => !Number.isNaN(n))
+      : [];
+    if (targetYears.length === 0) {
+      setRoutes({});
+      setLoading(false);
+      return;
+    }
+
+    const allCached = targetYears.every((yr) => yearRoutesCache.has(yr));
+    if (allCached) {
+      const merged: RouteMapDict = {};
+      for (const yr of targetYears) {
+        Object.assign(merged, yearRoutesCache.get(yr));
+      }
+      setRoutes(merged);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    Promise.all(targetYears.map((yr) => loadYearRoutes(yr)))
+      .then((dicts) => {
+        if (cancelled) return;
+        const merged: RouteMapDict = {};
+        for (const d of dicts) Object.assign(merged, d);
+        setRoutes(merged);
+      })
+      .catch((err) => {
+        console.error('Failed to load route shards:', err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+
+  return { routes, loading };
+}
+
+const loadInitialData = () => {
+  initialDataPromise ??= fetchJson<SummaryData>(`${DATA_BASE}/summary.json`)
+    .then(async (summary) => {
+      const initialYears = summary.years.slice(0, 2);
+      const initialActivitiesByYear = await loadYearsActivities(initialYears);
+      const payload: InitialActivityPayload = {
+        summary,
+        initialActivitiesByYear,
+      };
+      initialDataCache = payload;
+      return payload;
     })
     .catch((error: unknown) => {
-      activityDataError = error;
+      initialDataError = error;
       throw error;
     });
-  return activityDataPromise;
+  return initialDataPromise;
 };
 
-export const getActivityData = () => {
-  if (activityDataError) throw activityDataError;
-  if (activityDataCache) return activityDataCache;
-  throw loadActivityData();
+export const getInitialData = () => {
+  if (initialDataError) throw initialDataError;
+  if (initialDataCache) return initialDataCache;
+  throw loadInitialData();
 };
 
-// Reset the module-level cache so an ErrorBoundary can retry after a fetch failure
 export function resetActivityData() {
-  activityDataCache = null;
-  activityDataError = null;
-  activityDataPromise = null;
+  initialDataCache = null;
+  initialDataError = null;
+  initialDataPromise = null;
+  yearActivitiesCache.clear();
+  yearActivitiesPromises.clear();
+  yearRoutesCache.clear();
+  yearRoutesPromises.clear();
 }

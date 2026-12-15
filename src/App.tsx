@@ -1,11 +1,11 @@
 import './index.css';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
 import type { Activity } from '@/types';
 import {
   useFilteredActivities,
-  getAvailableYears,
   extractProvince,
-  getActivityData,
+  getInitialData,
+  loadYearsActivities,
 } from '@/hooks/useActivities';
 import { LocaleProvider } from '@/hooks/useLocale';
 import { useTheme } from '@/hooks/useTheme';
@@ -25,10 +25,13 @@ import YearTargetModal from '@/components/YearTargetModal';
 type Page = 'home' | 'tracks';
 
 function Dashboard() {
-  const activities = getActivityData() as Activity[];
+  const { summary, initialActivitiesByYear } = getInitialData();
   const { dark, toggle } = useTheme();
   const [filter] = useState('all' as const);
-  const [year, setYear] = useState<number | null>(null);
+  const [activitiesByYear, setActivitiesByYear] = useState<
+    Record<number, Activity[]>
+  >(initialActivitiesByYear);
+  const [year, setYear] = useState<number | null>(summary.latestYear);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
     null
   );
@@ -36,11 +39,45 @@ function Dashboard() {
   const [page, setPage] = useState<Page>('home');
   const [yearTargetYear, setYearTargetYear] = useState<number | null>(null);
 
-  const years = getAvailableYears(activities);
-  const filtered = useFilteredActivities(activities, filter, year);
-  const heatmapYear = year ?? years[0] ?? new Date().getFullYear();
+  const years = summary.years;
 
-  // Activities filtered to the selected province (for RouteMap)
+  const ensureYears = useCallback(
+    (targetYears: number[]) => {
+      const missing = targetYears.filter(
+        (yr) => years.includes(yr) && !(yr in activitiesByYear)
+      );
+      if (missing.length === 0) return;
+      loadYearsActivities(missing)
+        .then((loaded) => {
+          setActivitiesByYear((prev) => ({ ...prev, ...loaded }));
+        })
+        .catch((err) => {
+          console.error('Failed to load year activities:', err);
+        });
+    },
+    [years, activitiesByYear]
+  );
+
+  const handleYearChange = useCallback(
+    (nextYear: number | null) => {
+      setYear(nextYear);
+      if (nextYear === null) {
+        ensureYears(years);
+      } else {
+        ensureYears([nextYear, nextYear - 1]);
+      }
+    },
+    [ensureYears, years]
+  );
+
+  const activities = useMemo(
+    () => Object.values(activitiesByYear).flat(),
+    [activitiesByYear]
+  );
+
+  const filtered = useFilteredActivities(activities, filter, year);
+  const heatmapYear = year ?? summary.latestYear;
+
   const provinceFiltered = useMemo(() => {
     if (!selectedProvince) return filtered;
     return filtered.filter(
@@ -48,12 +85,14 @@ function Dashboard() {
     );
   }, [filtered, selectedProvince]);
 
+  const currentYearActivities = activitiesByYear[summary.latestYear] ?? [];
+
   return (
     <div className="bg-background min-h-screen" data-filter={filter}>
       <Header
         dark={dark}
         toggleTheme={toggle}
-        activities={activities}
+        activities={currentYearActivities}
         page={page}
         onNavigate={setPage}
         onOpenYearTarget={setYearTargetYear}
@@ -61,11 +100,14 @@ function Dashboard() {
 
       {page === 'tracks' ? (
         <TracksPage
-          activities={filtered}
+          activities={activities}
+          availableYears={years}
+          latestYear={summary.latestYear}
           filter={filter}
           dark={dark}
           onSelectActivity={setSelectedActivity}
           onBack={() => setPage('home')}
+          onEnsureYears={ensureYears}
         />
       ) : (
         <main className="mx-auto max-w-[1400px] px-6 py-6">
@@ -75,22 +117,25 @@ function Dashboard() {
               <StatsCards
                 activities={filtered}
                 allActivities={activities}
+                summary={summary}
                 year={year}
                 filter={filter}
                 onSelectActivity={setSelectedActivity}
                 onOpenYearTarget={setYearTargetYear}
               />
               <ContributionHeatmap
-                activities={filtered}
+                activities={activities}
+                availableYears={years}
                 year={heatmapYear}
                 filter={filter}
                 onSelectActivity={setSelectedActivity}
+                onEnsureYears={ensureYears}
               />
               <ActivityLog
                 activities={filtered}
                 years={years}
                 year={year}
-                setYear={setYear}
+                setYear={handleYearChange}
                 selectedActivity={selectedActivity}
                 onSelectActivity={setSelectedActivity}
                 filter={filter}
@@ -99,10 +144,12 @@ function Dashboard() {
 
             {/* Right column */}
             <div className="flex min-w-0 flex-col gap-6 overflow-hidden">
-              <ProfileCard activities={activities} filter={filter} />
+              <ProfileCard summary={summary} />
               <ChinaMap
                 activities={filtered}
                 filter={filter}
+                summaryProvinces={summary.provinces}
+                useSummary={year === null}
                 selectedProvince={selectedProvince}
                 onSelectProvince={(p) => {
                   setSelectedProvince(p);
@@ -111,12 +158,13 @@ function Dashboard() {
               />
               <RouteMap
                 activities={provinceFiltered}
+                activeYear={year ?? summary.latestYear}
                 selectedActivity={selectedActivity}
                 dark={dark}
                 onClearSelection={() => setSelectedActivity(null)}
               />
               <PersonalBest
-                activities={activities}
+                summary={summary}
                 onSelectActivity={setSelectedActivity}
               />
               <CalendarWidget
@@ -135,8 +183,10 @@ function Dashboard() {
       {yearTargetYear !== null && (
         <YearTargetModal
           activities={activities}
+          availableYears={years}
           initialYear={yearTargetYear}
           onClose={() => setYearTargetYear(null)}
+          onEnsureYears={ensureYears}
         />
       )}
     </div>

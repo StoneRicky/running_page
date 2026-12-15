@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import * as polyline from '@mapbox/polyline';
 import mapboxgl from 'mapbox-gl';
@@ -13,10 +13,10 @@ import {
 } from 'lucide-react';
 import type { Activity } from '@/types';
 import {
-  getAvailableYears,
   formatDistance,
   parseMovingTime,
   formatPace,
+  useYearRoutes,
 } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { MAPBOX_TOKEN } from '@/config';
@@ -28,10 +28,13 @@ type SportType = 'Run';
 
 interface TracksPageProps {
   activities: Activity[];
+  availableYears: number[];
+  latestYear: number;
   filter: string;
   dark?: boolean;
   onBack: () => void;
   onSelectActivity?: (a: Activity | null) => void;
+  onEnsureYears?: (years: number[]) => void;
 }
 
 function renderTrackSVG(summaryPolyline: string, size = 80): string {
@@ -267,18 +270,34 @@ function getColor(a: Activity): string {
 
 export function TracksPage({
   activities,
+  availableYears: allYears,
+  latestYear,
   dark,
   onBack,
   onSelectActivity,
+  onEnsureYears,
 }: TracksPageProps) {
   const { locale } = useLocale();
-  const allYears = getAvailableYears(activities);
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [selectedYear, setSelectedYear] = useState<number | null>(latestYear);
   const [sportFilter, setSportFilter] = useState<SportType | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
     null
   );
   const [sortBy, setSortBy] = useState<'date' | 'distance'>('date');
+
+  useEffect(() => {
+    if (selectedYear === null) {
+      onEnsureYears?.(allYears);
+    } else {
+      onEnsureYears?.([selectedYear]);
+    }
+  }, [selectedYear, allYears, onEnsureYears]);
+
+  const routeYears = useMemo(
+    () => (selectedYear === null ? allYears : [selectedYear]),
+    [selectedYear, allYears]
+  );
+  const { routes, loading: routesLoading } = useYearRoutes(routeYears);
 
   const captureRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
@@ -303,8 +322,17 @@ export function TracksPage({
     return true;
   });
 
-  const withPolyline = base.filter(
-    (a) => a.summary_polyline && a.summary_polyline.length > 20
+  const withPolyline = useMemo(
+    () =>
+      base
+        .map((a) => {
+          const poly = a.summary_polyline ?? routes[String(a.run_id)];
+          return poly && poly.length > 20
+            ? { ...a, summary_polyline: poly }
+            : null;
+        })
+        .filter((a): a is Activity => a !== null),
+    [base, routes]
   );
 
   const totalDist = base.reduce((s, a) => s + a.distance, 0);
@@ -381,7 +409,7 @@ export function TracksPage({
       setClustering(false);
     }, 0);
     return () => clearTimeout(id);
-  }, [withPolyline.length, selectedYear, sportFilter]);
+  }, [withPolyline.length, selectedYear, sportFilter, routesLoading]);
 
   const handleSelectTrack = (a: Activity) => {
     setSelectedActivity((prev) => (prev?.run_id === a.run_id ? null : a));
@@ -710,7 +738,7 @@ export function TracksPage({
               </div>
             </div>
 
-            {clustering ? (
+            {clustering || routesLoading ? (
               <div className="flex flex-wrap gap-1">
                 {Array.from({ length: 40 }).map((_, i) => (
                   <div
@@ -752,7 +780,7 @@ export function TracksPage({
             )}
 
             {/* Legend + sort */}
-            {!clustering && clusteredTracks.length > 0 && (
+            {!clustering && !routesLoading && clusteredTracks.length > 0 && (
               <div className="border-border text-muted-foreground mt-4 flex flex-wrap items-center gap-4 border-t pt-3 text-xs">
                 {(sportFilter === null || sportFilter === 'Run') && (
                   <>

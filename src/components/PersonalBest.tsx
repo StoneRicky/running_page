@@ -1,12 +1,11 @@
 import { Trophy } from 'lucide-react';
-import type { Activity } from '@/types';
+import type { Activity, SummaryData } from '@/types';
 import { useLocale } from '@/hooks/useLocale';
-import { parseMovingTime } from '@/hooks/useActivities';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 interface PersonalBestProps {
-  activities: Activity[];
+  summary: SummaryData;
   onSelectActivity?: (a: Activity | null) => void;
 }
 
@@ -19,23 +18,9 @@ function formatTime(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-const DISTANCES = [
-  { key: '5K', min: 4.8, max: 5.5 },
-  { key: '10K', min: 9.5, max: 11 },
-  { key: 'Half Marathon', min: 20, max: 22.5 },
-  { key: 'Marathon', min: 41, max: 44 },
-];
-
-export function PersonalBest({
-  activities,
-  onSelectActivity,
-}: PersonalBestProps) {
+export function PersonalBest({ summary, onSelectActivity }: PersonalBestProps) {
   const { locale } = useLocale();
-
-  const runs = activities.filter(
-    (a) =>
-      a.type === 'Run' && a.summary_polyline && a.summary_polyline.length > 20
-  );
+  const bests = summary.personalBests;
 
   const labels: Record<string, string> =
     locale === 'zh'
@@ -51,23 +36,6 @@ export function PersonalBest({
           'Half Marathon': 'Half Marathon',
           Marathon: 'Marathon',
         };
-
-  const bests = DISTANCES.map(({ key, min, max }) => {
-    const matching = runs.filter((a) => {
-      const km = a.distance / 1000;
-      if (km < min || km > max) return false;
-      const time = parseMovingTime(a.moving_time);
-      const pacePerKm = time / km;
-      return pacePerKm >= 180 && pacePerKm <= 480;
-    });
-    if (matching.length === 0) return { key, activity: null, time: 0 };
-    const best = matching.reduce((b, a) => {
-      return parseMovingTime(a.moving_time) < parseMovingTime(b.moving_time)
-        ? a
-        : b;
-    });
-    return { key, activity: best, time: parseMovingTime(best.moving_time) };
-  });
 
   const hasBests = bests.some((b) => b.activity !== null);
   if (!hasBests) return null;

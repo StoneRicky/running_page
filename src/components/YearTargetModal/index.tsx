@@ -12,7 +12,6 @@ import {
   Zap,
 } from 'lucide-react';
 import type { Activity } from '@/types';
-import { getAvailableYears } from '@/hooks/useActivities';
 import {
   DIST_UNIT,
   calculateYearTargetStat,
@@ -35,8 +34,10 @@ import ProgressLineChart from './ProgressLineChart';
 
 interface YearTargetModalProps {
   activities: Activity[];
+  availableYears: number[];
   initialYear?: number | string;
   onClose: () => void;
+  onEnsureYears?: (years: number[]) => void;
 }
 
 const formatNumber = (num: number, decimals = 1): string => {
@@ -48,8 +49,10 @@ const formatNumber = (num: number, decimals = 1): string => {
 
 const YearTargetModal = ({
   activities,
+  availableYears: propYears,
   initialYear,
   onClose,
+  onEnsureYears,
 }: YearTargetModalProps) => {
   const [currentActualYear] = useState(() => new Date().getFullYear());
   const [viewMode, setViewMode] = useState<'bar' | 'chart'>('bar');
@@ -61,12 +64,17 @@ const YearTargetModal = ({
   const [selectedYear, setSelectedYear] = useState<number>(defaultYear);
 
   const availableYears = useMemo(() => {
-    const numYears = getAvailableYears(activities);
+    const numYears = [...propYears];
     if (!numYears.includes(currentActualYear)) {
       numYears.push(currentActualYear);
     }
     return Array.from(new Set(numYears)).sort((a, b) => b - a);
-  }, [activities, currentActualYear]);
+  }, [propYears, currentActualYear]);
+
+  const handleSelectYear = (yr: number) => {
+    setSelectedYear(yr);
+    onEnsureYears?.([yr]);
+  };
 
   const stats: YearTargetStat = useMemo(() => {
     return calculateYearTargetStat(selectedYear, activities);
@@ -94,7 +102,7 @@ const YearTargetModal = ({
                   key={yr}
                   variant={isSelected ? 'default' : 'ghost'}
                   size="sm"
-                  onClick={() => setSelectedYear(yr)}
+                  onClick={() => handleSelectYear(yr)}
                   className="h-7 gap-1 rounded-full px-3 font-mono text-xs tabular-nums"
                 >
                   <span>{yr}</span>

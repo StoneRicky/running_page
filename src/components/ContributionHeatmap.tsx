@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import type { Activity, SportFilter } from '@/types';
 import {
-  getAvailableYears,
   formatDistance,
   parseMovingTime,
   formatPace,
@@ -27,9 +26,11 @@ const BLUE_PALETTE = ['#bfdbfe', '#60a5fa', '#2563eb', '#1e40af'];
 
 interface HeatmapProps {
   activities: Activity[];
+  availableYears: number[];
   year: number;
   filter: SportFilter;
   onSelectActivity?: (a: Activity | null) => void;
+  onEnsureYears?: (years: number[]) => void;
 }
 
 function toDisplayType(type: string): 'Run' | 'Ride' | 'Hike' | 'Training' {
@@ -55,12 +56,13 @@ function dominantDisplayType(
 
 export function ContributionHeatmap({
   activities,
+  availableYears: allYears,
   year: defaultYear,
   filter,
   onSelectActivity,
+  onEnsureYears,
 }: HeatmapProps) {
   const { t, locale } = useLocale();
-  const allYears = getAvailableYears(activities);
   const [selectedYear, setSelectedYear] = useState<number | 'all'>(defaultYear);
 
   useEffect(() => {
@@ -214,6 +216,11 @@ export function ContributionHeatmap({
 
   const handleSelectYear = (yr: number | 'all') => {
     setSelectedYear(yr);
+    if (yr === 'all') {
+      onEnsureYears?.(allYears);
+    } else {
+      onEnsureYears?.([yr]);
+    }
   };
 
   const yearWindowStart = Math.max(0, yearWindowEnd - MAX_VISIBLE_YEARS + 1);

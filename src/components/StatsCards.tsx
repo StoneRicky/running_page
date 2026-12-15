@@ -9,7 +9,7 @@ import {
   TrendingUp,
   Zap,
 } from 'lucide-react';
-import type { Activity, SportFilter } from '@/types';
+import type { Activity, SportFilter, SummaryData } from '@/types';
 import { formatDistance, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { GOALS, DEFAULT_GOAL } from '@/config';
@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 interface StatsCardsProps {
   activities: Activity[];
   allActivities: Activity[];
+  summary: SummaryData;
   year: number | null;
   filter: SportFilter;
   onSelectActivity: (a: Activity) => void;
@@ -30,13 +31,6 @@ function toLocalDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function getWeekNumber(d: Date): number {
-  const start = new Date(d.getFullYear(), 0, 1);
-  return Math.floor(
-    ((d.getTime() - start.getTime()) / 86400000 + start.getDay()) / 7
-  );
-}
-
 function formatHours(secs: number): string {
   const h = (secs / 3600).toFixed(1);
   return `${h}h`;
@@ -45,6 +39,7 @@ function formatHours(secs: number): string {
 export function StatsCards({
   activities,
   allActivities,
+  summary,
   year,
   filter,
   onSelectActivity,
@@ -183,114 +178,9 @@ export function StatsCards({
       ? weekSeconds - lastWeekSeconds
       : weekDistance - lastWeekDistance;
 
-  // Streak calculation (consecutive days with activity)
-  const sortedDates = [
-    ...new Set(activities.map((a) => a.start_date_local.slice(0, 10))),
-  ]
-    .sort()
-    .reverse();
-
-  let currentStreak = 0;
-  if (sortedDates.length > 0) {
-    const today = toLocalDateStr(now);
-    const yesterday = toLocalDateStr(new Date(now.getTime() - 86400000));
-    if (sortedDates[0] === today || sortedDates[0] === yesterday) {
-      let expected = sortedDates[0];
-      for (const dateStr of sortedDates) {
-        if (dateStr === expected) {
-          currentStreak++;
-          const prev = new Date(expected + 'T12:00:00');
-          prev.setDate(prev.getDate() - 1);
-          expected = toLocalDateStr(prev);
-        } else {
-          break;
-        }
-      }
-    }
-  }
-
-  const weekSet = new Set(
-    activities.map((a) => {
-      const d = new Date(a.start_date_local);
-      return `${d.getFullYear()}-${getWeekNumber(d)}`;
-    })
-  );
-
-  let currentWeekStreak = 0;
-  {
-    let d = new Date(now);
-    const currKey = `${d.getFullYear()}-${getWeekNumber(d)}`;
-    if (weekSet.has(currKey)) {
-      const seen = new Set<string>();
-      while (true) {
-        const key = `${d.getFullYear()}-${getWeekNumber(d)}`;
-        if (weekSet.has(key) && !seen.has(key)) {
-          seen.add(key);
-          currentWeekStreak++;
-          d = new Date(d.getTime() - 7 * 86400000);
-        } else {
-          break;
-        }
-      }
-    } else {
-      d = new Date(now.getTime() - 7 * 86400000);
-      if (weekSet.has(`${d.getFullYear()}-${getWeekNumber(d)}`)) {
-        const seen = new Set<string>();
-        while (true) {
-          const key = `${d.getFullYear()}-${getWeekNumber(d)}`;
-          if (weekSet.has(key) && !seen.has(key)) {
-            seen.add(key);
-            currentWeekStreak++;
-            d = new Date(d.getTime() - 7 * 86400000);
-          } else {
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  // Longest streak ever
-  let longestStreak = 0;
-  if (sortedDates.length > 0) {
-    const ascending = [...sortedDates].reverse();
-    let streak = 1;
-    for (let i = 1; i < ascending.length; i++) {
-      const prev = new Date(ascending[i - 1] + 'T00:00:00');
-      const curr = new Date(ascending[i] + 'T00:00:00');
-      const diff = (curr.getTime() - prev.getTime()) / 86400000;
-      if (diff === 1) {
-        streak++;
-      } else {
-        longestStreak = Math.max(longestStreak, streak);
-        streak = 1;
-      }
-    }
-    longestStreak = Math.max(longestStreak, streak);
-  }
-
-  // Longest week streak
-  let longestWeekStreak = 0;
-  if (activities.length > 0) {
-    const earliest = new Date(
-      Math.min(...activities.map((a) => new Date(a.start_date_local).getTime()))
-    );
-    const latest = new Date(
-      Math.max(...activities.map((a) => new Date(a.start_date_local).getTime()))
-    );
-    let streak = 0;
-    let d = new Date(earliest);
-    while (d <= latest) {
-      const key = `${d.getFullYear()}-${getWeekNumber(d)}`;
-      if (weekSet.has(key)) {
-        streak++;
-        longestWeekStreak = Math.max(longestWeekStreak, streak);
-      } else {
-        streak = 0;
-      }
-      d = new Date(d.getTime() + 7 * 86400000);
-    }
-  }
+  // Streak values from pre-aggregated summary (accurate across all years)
+  const { currentStreak, longestStreak, currentWeekStreak, longestWeekStreak } =
+    summary.streaks;
 
   const unit = filter === 'Run' ? t('runs') : t('activities');
 

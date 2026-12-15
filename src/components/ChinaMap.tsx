@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 interface ChinaMapProps {
   activities: Activity[];
   filter: SportFilter;
+  summaryProvinces?: Record<string, number>;
+  useSummary?: boolean;
   onSelectProvince?: (province: string | null) => void;
   selectedProvince?: string | null;
 }
@@ -62,6 +64,8 @@ function featureToPath(feature: GeoFeature, w: number, h: number): string {
 export function ChinaMap({
   activities,
   filter,
+  summaryProvinces,
+  useSummary = false,
   onSelectProvince,
   selectedProvince,
 }: ChinaMapProps) {
@@ -79,13 +83,16 @@ export function ChinaMap({
   }, []);
 
   const provinceCount = useMemo(() => {
+    if (useSummary && summaryProvinces) {
+      return new Map<string, number>(Object.entries(summaryProvinces));
+    }
     const map = new Map<string, number>();
     for (const a of activities) {
       const p = extractProvince(a.location_country);
       if (p) map.set(p, (map.get(p) ?? 0) + 1);
     }
     return map;
-  }, [activities]);
+  }, [activities, summaryProvinces, useSummary]);
 
   const visitedCount = provinceCount.size;
   const displayProvince = hoveredProvince ?? selectedProvince;

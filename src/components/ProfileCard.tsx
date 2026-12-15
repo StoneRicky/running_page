@@ -7,73 +7,30 @@ import {
   User,
   Zap,
 } from 'lucide-react';
-import type { Activity, SportFilter } from '@/types';
+import type { SummaryData } from '@/types';
 import { useLocale } from '@/hooks/useLocale';
-import {
-  formatDistance,
-  parseMovingTime,
-  extractProvince,
-} from '@/hooks/useActivities';
+import { formatDistance } from '@/hooks/useActivities';
 import { AVATAR } from '@/config';
 import { Card } from '@/components/ui/card';
 
 interface ProfileCardProps {
-  activities: Activity[];
-  filter?: SportFilter;
+  summary: SummaryData;
 }
 
-export function ProfileCard({ activities, filter = 'all' }: ProfileCardProps) {
+export function ProfileCard({ summary }: ProfileCardProps) {
   const { t, locale } = useLocale();
 
-  const filteredActivities =
-    filter === 'all' ? activities : activities.filter((a) => a.type === filter);
-
-  const totalDistance = filteredActivities.reduce((s, a) => s + a.distance, 0);
-  const totalCount = filteredActivities.length;
-  const totalSeconds = filteredActivities.reduce(
-    (s, a) => s + parseMovingTime(a.moving_time),
-    0
-  );
-
-  const allDates = activities.map((a) =>
-    new Date(a.start_date_local).getFullYear()
-  );
-  const yearsActive =
-    allDates.length > 0 ? Math.max(...allDates) - Math.min(...allDates) + 1 : 0;
-
-  const countries = new Set<string>();
-  const provinces = new Set<string>();
-  for (const a of activities) {
-    const loc = a.location_country;
-    if (!loc || loc === 'None') continue;
-    if (loc.startsWith('{')) {
-      try {
-        const d = JSON.parse(loc.replace(/'/g, '"').replace(/None/g, 'null'));
-        if (d.country) countries.add(d.country);
-      } catch {
-        /* ignore */
-      }
-    } else if (loc.includes('泰国')) {
-      countries.add('泰国');
-    } else if (loc.includes('日本')) {
-      countries.add('日本');
-    } else {
-      countries.add('中国');
-    }
-    const p = extractProvince(loc);
-    if (p) provinces.add(p);
-  }
+  const {
+    totalDistance,
+    totalCount,
+    totalSeconds,
+    yearsActive,
+    countries,
+    provinces,
+    latestActivity: latest,
+  } = summary;
 
   const formatHours = (secs: number) => `${(secs / 3600).toFixed(1)}h`;
-
-  const latest =
-    activities.length > 0
-      ? [...activities].sort(
-          (a, b) =>
-            new Date(b.start_date_local).getTime() -
-            new Date(a.start_date_local).getTime()
-        )[0]
-      : null;
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
@@ -114,12 +71,12 @@ export function ProfileCard({ activities, filter = 'all' }: ProfileCardProps) {
           <p className="text-muted-foreground mt-0.5 flex items-center justify-center gap-1.5 text-sm tabular-nums">
             <Globe className="size-3.5" />
             <span>
-              {countries.size} {t('countries')}
+              {countries.length} {t('countries')}
             </span>
             <span>·</span>
             <MapPin className="size-3.5" />
             <span>
-              {provinces.size} {t('provinces')}
+              {Object.keys(provinces).length} {t('provinces')}
             </span>
           </p>
         </div>
