@@ -1,6 +1,6 @@
-import type { Activity } from '../types';
-import { useLocale } from '../hooks/useLocale';
-import { parseMovingTime } from '../hooks/useActivities';
+import type { Activity } from '@/types';
+import { useLocale } from '@/hooks/useLocale';
+import { parseMovingTime } from '@/hooks/useActivities';
 
 interface PersonalBestProps {
   activities: Activity[];

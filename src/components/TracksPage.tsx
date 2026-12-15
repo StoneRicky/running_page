@@ -3,15 +3,15 @@ import { toPng } from 'html-to-image';
 import * as polyline from '@mapbox/polyline';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import type { Activity } from '../types';
+import type { Activity } from '@/types';
 import {
   getAvailableYears,
   formatDistance,
   parseMovingTime,
   formatPace,
-} from '../hooks/useActivities';
-import { useLocale } from '../hooks/useLocale';
-import { MAPBOX_TOKEN } from '../config';
+} from '@/hooks/useActivities';
+import { useLocale } from '@/hooks/useLocale';
+import { MAPBOX_TOKEN } from '@/config';
 
 type SportType = 'Run';
 

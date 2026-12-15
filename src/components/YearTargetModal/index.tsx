@@ -6,16 +6,18 @@ import {
   memo,
   type TouchEvent,
 } from 'react';
-import useActivities from '../../hooks/useActivities';
-import { DIST_UNIT } from '../../utils/utils';
+import type { Activity } from '@/types';
+import { getAvailableYears } from '@/hooks/useActivities';
 import {
+  DIST_UNIT,
   calculateYearTargetStat,
   type YearTargetStat,
-} from '../../utils/yearTargetUtils';
+} from '@/utils/yearTargetUtils';
 import ProgressLineChart from './ProgressLineChart';
 import styles from './style.module.css';
 
 interface YearTargetModalProps {
+  activities: Activity[];
   initialYear?: number | string;
   onClose: () => void;
 }
@@ -202,8 +204,11 @@ const BarChartIcon = ({
   </svg>
 );
 
-const YearTargetModal = ({ initialYear, onClose }: YearTargetModalProps) => {
-  const { activities, years } = useActivities();
+const YearTargetModal = ({
+  activities,
+  initialYear,
+  onClose,
+}: YearTargetModalProps) => {
   const [currentActualYear] = useState(() => new Date().getFullYear());
   const [viewMode, setViewMode] = useState<'bar' | 'chart'>('bar');
 
@@ -216,15 +221,12 @@ const YearTargetModal = ({ initialYear, onClose }: YearTargetModalProps) => {
 
   // Available numeric years from activities (sorted descending)
   const availableYears = useMemo(() => {
-    const numYears = years
-      .map((y) => parseInt(y, 10))
-      .filter((y) => !Number.isNaN(y));
-
+    const numYears = getAvailableYears(activities);
     if (!numYears.includes(currentActualYear)) {
       numYears.push(currentActualYear);
     }
     return Array.from(new Set(numYears)).sort((a, b) => b - a);
-  }, [years, currentActualYear]);
+  }, [activities, currentActualYear]);
 
   // Calculate stats for the selected year
   const stats: YearTargetStat = useMemo(() => {
@@ -310,6 +312,7 @@ const YearTargetModal = ({ initialYear, onClose }: YearTargetModalProps) => {
               const isCurr = yr === currentActualYear;
               return (
                 <button
+                  type="button"
                   key={yr}
                   onClick={() => setSelectedYear(yr)}
                   className={`${styles.yearButton} ${
@@ -354,6 +357,7 @@ const YearTargetModal = ({ initialYear, onClose }: YearTargetModalProps) => {
 
           {/* Close Button */}
           <button
+            type="button"
             className={styles.closeButton}
             onClick={onClose}
             aria-label="Close modal"
@@ -368,28 +372,26 @@ const YearTargetModal = ({ initialYear, onClose }: YearTargetModalProps) => {
           <div className="mb-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
             <div className="flex items-center gap-2">
               <div>
-                <strong className="text-[var(--color-primary)]">
-                  已完成:{' '}
-                </strong>
-                <span className="font-bold text-[var(--color-run-table-thead)]">
+                <strong className="text-[var(--color-accent)]">已完成: </strong>
+                <span className="font-bold text-[var(--color-text)]">
                   {formatNumber(stats.completedDistance, 2)} {DIST_UNIT}
                 </span>
               </div>
-              <div className="rounded-lg bg-[var(--color-primary)]/15 px-2.5 py-0.5 text-xs font-bold text-[var(--color-primary)]">
+              <div className="rounded-lg bg-[var(--color-accent)]/15 px-2.5 py-0.5 text-xs font-bold text-[var(--color-accent)]">
                 {stats.progressRate.toFixed(1)}%
               </div>
             </div>
             <div>
-              <strong className="text-[var(--color-primary)]">目标: </strong>
-              <span className="font-bold text-[var(--color-run-table-thead)]">
+              <strong className="text-[var(--color-accent)]">目标: </strong>
+              <span className="font-bold text-[var(--color-text)]">
                 {formatNumber(stats.targetDistance, 0)} {DIST_UNIT}
               </span>
             </div>
           </div>
 
           {/* Toggle Switch Row */}
-          <div className="mb-3 flex items-center justify-between border-t border-[var(--color-hr)] pt-2.5">
-            <span className="text-xs font-semibold text-[var(--color-run-table-thead)] opacity-75 sm:text-sm">
+          <div className="mb-3 flex items-center justify-between border-t border-[var(--color-border)] pt-2.5">
+            <span className="text-xs font-semibold text-[var(--color-text)] opacity-75 sm:text-sm">
               {viewMode === 'bar' ? '进度刻度视图' : '年度趋势对比'}
             </span>
             <div className={styles.viewToggleGroup}>
@@ -432,7 +434,7 @@ const YearTargetModal = ({ initialYear, onClose }: YearTargetModalProps) => {
                     width: `${Math.min(100, stats.progressRate)}%`,
                     backgroundColor: stats.isCompleted
                       ? '#10b981'
-                      : 'var(--color-primary)',
+                      : 'var(--color-accent)',
                   }}
                 />
 
@@ -450,12 +452,12 @@ const YearTargetModal = ({ initialYear, onClose }: YearTargetModalProps) => {
               </div>
 
               {/* Progress Sub-row (Persistent across all years to prevent modal height jump) */}
-              <div className="mt-2.5 flex min-h-[22px] flex-wrap items-center justify-between gap-1 text-xs text-[var(--color-run-table-thead)] opacity-85 sm:text-sm">
+              <div className="mt-2.5 flex min-h-[22px] flex-wrap items-center justify-between gap-1 text-xs text-[var(--color-text)] opacity-85 sm:text-sm">
                 {stats.isCurrentYear ? (
                   <div className="flex items-center gap-1.5">
                     <ClockIcon className="h-4 w-4 opacity-70" />
                     <span>时间流逝:</span>
-                    <span className="font-bold text-[var(--color-primary)]">
+                    <span className="font-bold text-[var(--color-accent)]">
                       {stats.timeProgressRate.toFixed(1)}%
                     </span>
                     <span className="opacity-75">

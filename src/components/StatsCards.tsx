@@ -1,7 +1,7 @@
-import type { Activity, SportFilter } from '../types';
-import { formatDistance, parseMovingTime } from '../hooks/useActivities';
-import { useLocale } from '../hooks/useLocale';
-import { GOALS, DEFAULT_GOAL } from '../config';
+import type { Activity, SportFilter } from '@/types';
+import { formatDistance, parseMovingTime } from '@/hooks/useActivities';
+import { useLocale } from '@/hooks/useLocale';
+import { GOALS, DEFAULT_GOAL } from '@/config';
 
 interface StatsCardsProps {
   activities: Activity[];

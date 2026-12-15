@@ -1,5 +1,6 @@
-import type { Activity } from '../types';
-import { useLocale } from '../hooks/useLocale';
+import type { Activity } from '@/types';
+import { useLocale } from '@/hooks/useLocale';
+import TopProjectedStat from '@/components/TopProjectedStat';
 
 type Page = 'home' | 'tracks';
 
@@ -11,7 +12,13 @@ interface HeaderProps {
   onNavigate: (p: Page) => void;
 }
 
-export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
+export function Header({
+  dark,
+  toggleTheme,
+  activities,
+  page,
+  onNavigate,
+}: HeaderProps) {
   const { locale, setLocale, t } = useLocale();
 
   const navItems: { label: string; page: Page }[] = [
@@ -21,16 +28,17 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-bg)]/70 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 py-4">
-        {/* Logo */}
-        <div className="flex items-center gap-2">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
+        {/* Logo + Projected Stat */}
+        <div className="flex items-center gap-3 sm:gap-4">
           <span className="text-xl font-bold text-[var(--color-text)]">
             RUNNING<span className="text-[var(--color-run)]">.</span>PAGE
           </span>
+          <TopProjectedStat activities={activities} />
         </div>
 
         {/* Right nav */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           {navItems.map((item) => (
             <button
               type="button"
@@ -46,8 +54,10 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             </button>
           ))}
           <button
+            type="button"
             onClick={toggleTheme}
             className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-[var(--color-card)]"
+            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {dark ? (
               <svg
@@ -80,6 +90,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             )}
           </button>
           <button
+            type="button"
             onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
             title={locale === 'zh' ? 'Switch to English' : '切换中文'}

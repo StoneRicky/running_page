@@ -1,9 +1,9 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background-color: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background-color: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -24,14 +24,14 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   border-radius: 18px;
-  border: 1px solid var(--color-hr);
-  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   transform: translateZ(0);
   will-change: backdrop-filter, transform;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
-  color: var(--color-run-table-thead);
+  color: var(--color-text);
   padding: 1.75rem;
   animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -71,19 +71,19 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background-color: var(--color-background);
+  background-color: var(--color-card);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border: 1px solid var(--color-hr);
-  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  color: var(--color-accent);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .closeButton:hover {
-  background-color: var(--color-primary);
-  color: var(--color-background);
-  border-color: var(--color-primary);
+  background-color: var(--color-accent);
+  color: var(--color-card);
+  border-color: var(--color-accent);
 }
 
 .yearSelector {
@@ -94,7 +94,7 @@
   align-items: center;
   padding: 3px;
   border-radius: 9999px;
-  border: 1px solid var(--color-hr);
+  border: 1px solid var(--color-border);
   background-color: rgba(128, 128, 128, 0.05);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
 }
@@ -123,7 +123,7 @@
     width: 40px;
     height: 5px;
     border-radius: 9999px;
-    background-color: var(--color-run-table-thead);
+    background-color: var(--color-text);
     opacity: 0.3;
     margin: 0 auto 12px auto;
     cursor: grab;
@@ -147,7 +147,7 @@
   }
 }
 
-:global([data-theme='dark']) .yearSelector {
+:global(.dark) .yearSelector {
   background-color: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.1);
 }
@@ -160,7 +160,7 @@
   height: 28px;
   padding: 0 13px;
   background-color: transparent;
-  color: var(--color-run-table-thead);
+  color: var(--color-text);
   border: 1px solid transparent;
   border-radius: 9999px;
   cursor: pointer;
@@ -174,19 +174,19 @@
 
 .yearButton:hover {
   background-color: rgba(255, 255, 255, 0.35);
-  color: var(--color-primary);
+  color: var(--color-accent);
   transform: scale(1.02);
 }
 
-:global([data-theme='dark']) .yearButton:hover {
+:global(.dark) .yearButton:hover {
   background-color: rgba(255, 255, 255, 0.08);
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .yearButtonActive {
-  background-color: var(--color-primary) !important;
+  background-color: var(--color-accent) !important;
   color: #ffffff !important;
-  border-color: var(--color-primary) !important;
+  border-color: var(--color-accent) !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -198,14 +198,14 @@
 
 .glassBox {
   border-radius: 14px;
-  border: 1px solid var(--color-hr);
+  border: 1px solid var(--color-border);
   background-color: rgba(128, 128, 128, 0.04);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
 }
 
 .statCard {
   border-radius: 14px;
-  border: 1px solid var(--color-hr);
+  border: 1px solid var(--color-border);
   background-color: rgba(128, 128, 128, 0.04);
   padding: 1.125rem;
   transition: all 0.25s ease;
@@ -213,7 +213,7 @@
 }
 
 .statCard:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-accent);
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
 }
@@ -224,7 +224,7 @@
   justify-content: space-between;
   padding-bottom: 8px;
   margin-bottom: 10px;
-  border-bottom: 1px solid var(--color-hr);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .cardHeaderLeft {
@@ -240,20 +240,15 @@
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background-color: rgba(30, 58, 138, 0.08);
-  color: var(--color-primary);
-}
-
-:global([data-theme='dark']) .cardHeaderIcon {
-  background-color: rgba(255, 32, 153, 0.15);
-  color: var(--color-primary);
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
 }
 
 .cardHeaderTitle {
   font-size: 0.9375rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .cardHeaderTag {
@@ -262,7 +257,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   font-family: inherit;
-  color: var(--color-run-table-thead);
+  color: var(--color-text);
   opacity: 0.45;
 }
 
@@ -272,11 +267,11 @@
   align-items: center;
   margin: 6px 0;
   font-size: 0.875rem;
-  color: var(--color-run-table-thead);
+  color: var(--color-text);
 }
 
 .dataRow strong {
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-weight: 700;
 }
 
@@ -319,7 +314,7 @@
   padding: 2px;
   border-radius: 8px;
   background-color: rgba(128, 128, 128, 0.08);
-  border: 1px solid var(--color-hr);
+  border: 1px solid var(--color-border);
 }
 
 .viewToggleButton {
@@ -330,7 +325,7 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-run-table-thead);
+  color: var(--color-text);
   background-color: transparent;
   border: none;
   cursor: pointer;
@@ -339,20 +334,20 @@
 }
 
 .viewToggleButton:hover {
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .viewToggleActive {
-  background-color: var(--color-background);
-  color: var(--color-primary) !important;
+  background-color: var(--color-card);
+  color: var(--color-accent) !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-:global([data-theme='dark']) .viewToggleGroup {
+:global(.dark) .viewToggleGroup {
   background-color: rgba(255, 255, 255, 0.06);
 }
 
-:global([data-theme='dark']) .viewToggleActive {
+:global(.dark) .viewToggleActive {
   background-color: rgba(255, 255, 255, 0.14);
   color: #ffffff !important;
 }
@@ -360,14 +355,14 @@
 /* Custom Chart Tooltip */
 .chartTooltip {
   border-radius: 12px;
-  border: 1px solid var(--color-hr);
-  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-card);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   padding: 10px 14px;
   font-size: 13px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  color: var(--color-run-table-thead);
+  color: var(--color-text);
   min-width: 170px;
   pointer-events: none;
 }
@@ -375,9 +370,9 @@
 .chartTooltipDate {
   font-weight: 700;
   font-size: 13px;
-  color: var(--color-primary);
+  color: var(--color-accent);
   margin-bottom: 6px;
-  border-bottom: 1px solid var(--color-hr);
+  border-bottom: 1px solid var(--color-border);
   padding-bottom: 4px;
 }
 
@@ -393,7 +388,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: var(--color-primary);
+  background-color: var(--color-accent);
   flex-shrink: 0;
 }
 
@@ -401,7 +396,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background-color: var(--color-run-table-thead);
+  background-color: var(--color-text);
   opacity: 0.5;
   flex-shrink: 0;
 }
@@ -413,20 +408,20 @@
 
 .chartTooltipValActual {
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-variant-numeric: tabular-nums;
 }
 
 .chartTooltipValExpected {
   font-weight: 600;
-  color: var(--color-run-table-thead);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
 .chartTooltipDiff {
   margin-top: 6px;
   padding-top: 5px;
-  border-top: 1px dashed var(--color-hr);
+  border-top: 1px dashed var(--color-border);
   text-align: right;
   font-size: 12px;
 }

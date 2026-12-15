@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Activity, SportFilter } from '../types';
-import { useLocale } from '../hooks/useLocale';
-import { extractProvince } from '../hooks/useActivities';
+import type { Activity, SportFilter } from '@/types';
+import { useLocale } from '@/hooks/useLocale';
+import { extractProvince } from '@/hooks/useActivities';
 
 interface ChinaMapProps {
   activities: Activity[];

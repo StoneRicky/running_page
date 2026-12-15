@@ -8,8 +8,8 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import type { Activity } from '../../utils/utils';
-import { DIST_UNIT, M_TO_DIST, isRunActivity } from '../../utils/utils';
+import type { Activity } from '@/types';
+import { DIST_UNIT, M_TO_DIST, isRunActivity } from '@/utils/yearTargetUtils';
 import styles from './style.module.css';
 
 interface ProgressLineChartProps {
@@ -135,7 +135,6 @@ function ProgressLineChart({
       31,
     ];
 
-    // 移动端展示指定月份: 1月、4月、7月、10月、12月 (索引 0, 3, 6, 9, 11)
     const mobileMonthIndices = new Set([0, 11]);
 
     const ticks: number[] = [];
@@ -220,15 +219,15 @@ function ProgressLineChart({
   return (
     <div className="w-full">
       {/* Chart Legend Header */}
-      <div className="mb-2.5 flex items-center justify-between text-xs text-[var(--color-run-table-thead)] opacity-85 sm:text-sm">
+      <div className="mb-2.5 flex items-center justify-between text-xs text-[var(--color-text)] opacity-85 sm:text-sm">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
-            <span className="inline-block h-[2px] w-3 bg-[var(--color-run-table-thead)] opacity-50 [border-top:1px_dashed_currentColor]" />
+            <span className="inline-block h-[2px] w-3 bg-[var(--color-text)] opacity-50 [border-top:1px_dashed_currentColor]" />
             <span>参照线（理论进度）</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="inline-block h-[2.5px] w-3 rounded-full bg-[var(--color-primary)]" />
-            <span className="font-semibold text-[var(--color-primary)]">
+            <span className="inline-block h-[2.5px] w-3 rounded-full bg-[var(--color-accent)]" />
+            <span className="font-semibold text-[var(--color-accent)]">
               实际线（累计跑量）
             </span>
           </div>
@@ -250,7 +249,7 @@ function ProgressLineChart({
           >
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="var(--color-hr)"
+              stroke="var(--color-border)"
               opacity={0.35}
               vertical={false}
             />
@@ -259,22 +258,22 @@ function ProgressLineChart({
               ticks={monthTicks}
               interval={0}
               tickFormatter={(val: number) => tickMap[val] || ''}
-              stroke="var(--color-run-table-thead)"
+              stroke="var(--color-text)"
               tick={{
-                fill: 'var(--color-run-table-thead)',
+                fill: 'var(--color-text)',
                 fontSize: 13,
                 opacity: 0.85,
               }}
               tickLine={false}
-              axisLine={{ stroke: 'var(--color-hr)', opacity: 0.4 }}
+              axisLine={{ stroke: 'var(--color-border)', opacity: 0.4 }}
             />
             <YAxis
               width={34}
               tickMargin={2}
               domain={[0, yDomainMax]}
-              stroke="var(--color-run-table-thead)"
+              stroke="var(--color-text)"
               tick={{
-                fill: 'var(--color-run-table-thead)',
+                fill: 'var(--color-text)',
                 fontSize: 13,
                 opacity: 0.85,
               }}
@@ -287,7 +286,7 @@ function ProgressLineChart({
             <Tooltip
               content={<CustomChartTooltip />}
               cursor={{
-                stroke: 'var(--color-primary)',
+                stroke: 'var(--color-accent)',
                 strokeWidth: 1,
                 strokeDasharray: '2 2',
                 opacity: 0.5,
@@ -298,7 +297,7 @@ function ProgressLineChart({
               type="linear"
               dataKey="expected"
               name="参照线"
-              stroke="var(--color-run-table-thead)"
+              stroke="var(--color-text)"
               strokeDasharray="4 4"
               strokeWidth={1.5}
               opacity={0.55}
@@ -312,14 +311,14 @@ function ProgressLineChart({
               type="monotone"
               dataKey="actual"
               name="实际线"
-              stroke="var(--color-primary)"
+              stroke="var(--color-accent)"
               strokeWidth={2.25}
               dot={false}
               connectNulls={false}
               activeDot={{
                 r: 4.5,
-                fill: 'var(--color-primary)',
-                stroke: 'var(--color-background)',
+                fill: 'var(--color-accent)',
+                stroke: 'var(--color-card)',
                 strokeWidth: 2,
               }}
               isAnimationActive={true}

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
-import type { Activity, SportFilter } from '../types';
+import type { Activity, SportFilter } from '@/types';
 import {
   getAvailableYears,
   formatDistance,
   parseMovingTime,
   formatPace,
-} from '../hooks/useActivities';
-import { useLocale } from '../hooks/useLocale';
+} from '@/hooks/useActivities';
+import { useLocale } from '@/hooks/useLocale';
 
 const MAX_VISIBLE_YEARS = 10;
 

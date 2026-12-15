@@ -1,11 +1,11 @@
-import type { Activity, SportFilter } from '../types';
-import { useLocale } from '../hooks/useLocale';
+import type { Activity, SportFilter } from '@/types';
+import { useLocale } from '@/hooks/useLocale';
 import {
   formatDistance,
   parseMovingTime,
   extractProvince,
-} from '../hooks/useActivities';
-import { AVATAR } from '../config';
+} from '@/hooks/useActivities';
+import { AVATAR } from '@/config';
 
 interface ProfileCardProps {
   activities: Activity[];

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import type { Activity, SportFilter } from '../types';
-import { formatDuration, formatPace } from '../hooks/useActivities';
-import { useLocale } from '../hooks/useLocale';
+import type { Activity, SportFilter } from '@/types';
+import { formatDuration, formatPace } from '@/hooks/useActivities';
+import { useLocale } from '@/hooks/useLocale';
 
 interface ActivityLogProps {
   activities: Activity[];

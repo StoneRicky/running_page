@@ -1,5 +1,23 @@
-import type { Activity } from './utils';
-import { M_TO_DIST, isRunActivity } from './utils';
+import type { Activity } from '@/types';
+
+const IS_IMPERIAL = import.meta.env.VITE_USE_IMPERIAL === 'true';
+export const M_TO_DIST = IS_IMPERIAL ? 1609.344 : 1000;
+export const DIST_UNIT = IS_IMPERIAL ? 'mi' : 'km';
+
+export const isRunActivity = (activity: Activity): boolean => {
+  const type = activity.type?.toLowerCase();
+  return (
+    !type ||
+    type === 'run' ||
+    type === 'running' ||
+    type === 'trailrun' ||
+    type === 'virtualrun' ||
+    type === 'walking' ||
+    type === 'walk' ||
+    type === 'hiking' ||
+    type === 'hike'
+  );
+};
 
 export interface YearTargetStat {
   year: number;

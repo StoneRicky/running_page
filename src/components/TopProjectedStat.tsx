@@ -1,12 +1,19 @@
 import { useState, useMemo, useCallback } from 'react';
-import { useInterval } from '@core/hooks/useInterval';
-import useActivities from '../../hooks/useActivities';
-import { DIST_UNIT, M_TO_DIST, isRunActivity } from '../../utils/utils';
-import { PROJECTED_TITLE, PROJECTED_TOOLTIP } from '../../utils/const';
-import YearTargetModal from '../YearTargetModal';
+import { createPortal } from 'react-dom';
+import { useInterval } from '@/hooks/useInterval';
+import { useLocale } from '@/hooks/useLocale';
+import type { Activity } from '@/types';
+import { DIST_UNIT, M_TO_DIST, isRunActivity } from '@/utils/yearTargetUtils';
+import YearTargetModal from '@/components/YearTargetModal';
 
-export default function TopProjectedStat() {
-  const { activities } = useActivities();
+interface TopProjectedStatProps {
+  activities: Activity[];
+}
+
+export default function TopProjectedStat({
+  activities,
+}: TopProjectedStatProps) {
+  const { t } = useLocale();
   const [currentYear] = useState(() => new Date().getFullYear());
   const currentYearStr = currentYear.toString();
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -52,8 +59,8 @@ export default function TopProjectedStat() {
   return (
     <>
       <div
-        className="group inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-full border border-[var(--color-hr)] bg-[var(--color-background)] p-1 pr-4 shadow-sm backdrop-blur-md transition-all duration-300 select-none hover:scale-[1.02] hover:border-[var(--color-tx)]/40 hover:shadow-md active:scale-[0.98]"
-        title={PROJECTED_TOOLTIP(currentYear)}
+        className="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-card)] p-1 pr-3 text-[var(--color-text)] shadow-sm transition-all duration-300 select-none hover:scale-[1.02] hover:border-[var(--color-accent)]/50 hover:shadow-md active:scale-[0.98]"
+        title={t('projectedTooltip')}
         onClick={() => setIsModalOpen(true)}
         role="button"
         tabIndex={0}
@@ -63,28 +70,30 @@ export default function TopProjectedStat() {
           }
         }}
       >
-        {/* 1. 左侧分段小标签 */}
-        <span className="inline-flex h-full items-center rounded-full bg-[var(--color-tx)]/10 px-3 text-xs font-bold tracking-wide text-[var(--color-tx)] transition-colors group-hover:bg-[var(--color-brand)] group-hover:text-white dark:bg-white/15 dark:text-white">
-          {PROJECTED_TITLE}
+        <span className="inline-flex h-full items-center rounded-full bg-[var(--color-accent)]/12 px-2.5 text-xs font-bold tracking-wide text-[var(--color-accent)] transition-colors group-hover:bg-[var(--color-accent)] group-hover:text-white">
+          {t('projectedTitle')}
         </span>
-        {/* 2. 跑量数字 */}
-        <span className="font-mono text-base font-extrabold tracking-tight tabular-nums sm:text-lg">
+        <span className="font-mono text-sm font-extrabold tracking-tight tabular-nums sm:text-base">
           {projectedValue}
         </span>
-        {/* 3. 单位 KM */}
-        <span className="text-xs font-bold uppercase opacity-85">
+        <span className="text-xs font-bold uppercase opacity-75">
           {DIST_UNIT}
         </span>
-        {/* 4. 绿点 */}
-        <span className="relative ml-0.5 flex h-2.5 w-2.5">
+        <span className="relative ml-0.5 flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-sm" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 shadow-sm" />
         </span>
       </div>
 
-      {isModalOpen && (
-        <YearTargetModal initialYear={currentYear} onClose={handleClose} />
-      )}
+      {isModalOpen &&
+        createPortal(
+          <YearTargetModal
+            activities={activities}
+            initialYear={currentYear}
+            onClose={handleClose}
+          />,
+          document.body
+        )}
     </>
   );
 }

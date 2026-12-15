@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import * as polyline from '@mapbox/polyline';
-import type { Activity } from '../types';
-import { MAPBOX_TOKEN } from '../config';
+import type { Activity } from '@/types';
+import { MAPBOX_TOKEN } from '@/config';
 
 interface RouteMapProps {
   activities: Activity[];
