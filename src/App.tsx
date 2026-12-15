@@ -20,6 +20,7 @@ import { ProfileCard } from '@/components/ProfileCard';
 import { PersonalBest } from '@/components/PersonalBest';
 import { TracksPage } from '@/components/TracksPage';
 import { ChinaMap } from '@/components/ChinaMap';
+import YearTargetModal from '@/components/YearTargetModal';
 
 type Page = 'home' | 'tracks';
 
@@ -33,6 +34,7 @@ function Dashboard() {
   );
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
   const [page, setPage] = useState<Page>('home');
+  const [yearTargetYear, setYearTargetYear] = useState<number | null>(null);
 
   const years = getAvailableYears(activities);
   const filtered = useFilteredActivities(activities, filter, year);
@@ -47,13 +49,14 @@ function Dashboard() {
   }, [filtered, selectedProvince]);
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)]" data-filter={filter}>
+    <div className="bg-background min-h-screen" data-filter={filter}>
       <Header
         dark={dark}
         toggleTheme={toggle}
         activities={activities}
         page={page}
         onNavigate={setPage}
+        onOpenYearTarget={setYearTargetYear}
       />
 
       {page === 'tracks' ? (
@@ -74,6 +77,7 @@ function Dashboard() {
                 year={year}
                 filter={filter}
                 onSelectActivity={setSelectedActivity}
+                onOpenYearTarget={setYearTargetYear}
               />
               <ContributionHeatmap
                 activities={filtered}
@@ -123,9 +127,17 @@ function Dashboard() {
         </main>
       )}
 
-      <footer className="border-t border-[var(--color-border)] py-6 text-center text-sm text-[var(--color-muted)]">
+      <footer className="border-border text-muted-foreground border-t py-6 text-center text-sm">
         &copy; {new Date().getFullYear()} Running Page 3.0
       </footer>
+
+      {yearTargetYear !== null && (
+        <YearTargetModal
+          activities={activities}
+          initialYear={yearTargetYear}
+          onClose={() => setYearTargetYear(null)}
+        />
+      )}
     </div>
   );
 }
@@ -136,17 +148,8 @@ export default function App() {
       <ErrorBoundary>
         <Suspense
           fallback={
-            <div
-              className="flex min-h-screen items-center justify-center"
-              style={{ backgroundColor: 'var(--color-bg, #f6f8fa)' }}
-            >
-              <div
-                className="h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"
-                style={{
-                  borderColor:
-                    'var(--color-accent, #a855f7) transparent var(--color-accent, #a855f7) var(--color-accent, #a855f7)',
-                }}
-              />
+            <div className="bg-background flex min-h-screen items-center justify-center">
+              <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
             </div>
           }
         >

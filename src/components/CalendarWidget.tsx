@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Activity } from '@/types';
 import { formatDistance } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface CalendarWidgetProps {
   activities: Activity[];
@@ -19,8 +23,8 @@ export function CalendarWidget({
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
   const { days, monthDistance, monthCount } = useMemo(() => {
-    const firstDaySun = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun
-    const firstDay = (firstDaySun + 6) % 7; // convert to Mon=0
+    const firstDaySun = new Date(viewYear, viewMonth, 1).getDay();
+    const firstDay = (firstDaySun + 6) % 7;
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
     const dayActivities = new Map<number, Activity[]>();
@@ -68,7 +72,6 @@ export function CalendarWidget({
     } else setViewMonth(viewMonth + 1);
   };
 
-  // 4 tiers: returns px size of circle
   const getCircleSize = (dist: number): number => {
     if (!dist) return 0;
     const km = dist / 1000;
@@ -82,28 +85,36 @@ export function CalendarWidget({
   const monthStr = `${String(viewMonth + 1).padStart(2, '0')}/${viewYear}`;
 
   return (
-    <div className="w-full min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+    <Card className="w-full min-w-0 gap-0 p-4">
       {/* Header */}
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <span className="text-lg font-bold">{monthStr}</span>
-          <span className="ml-3 text-sm text-[var(--color-muted)]">
+          <span className="font-mono text-lg font-bold tabular-nums">
+            {monthStr}
+          </span>
+          <span className="text-muted-foreground ml-3 font-mono text-sm tabular-nums">
             {formatDistance(monthDistance)} km
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <button
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={prevMonth}
-            className="px-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+            aria-label="Previous month"
           >
-            ←
-          </button>
-          <button
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={nextMonth}
-            className="px-1 text-[var(--color-muted)] hover:text-[var(--color-text)]"
+            aria-label="Next month"
           >
-            →
-          </button>
+            <ChevronRight className="size-4" />
+          </Button>
         </div>
       </div>
 
@@ -112,7 +123,7 @@ export function CalendarWidget({
         {dayNames.map((d, i) => (
           <div
             key={i}
-            className="py-1 text-center text-xs text-[var(--color-muted)]"
+            className="text-muted-foreground py-1 text-center text-xs"
           >
             {d}
           </div>
@@ -135,35 +146,31 @@ export function CalendarWidget({
               }}
               onMouseEnter={() => d.distance > 0 && setHoveredDay(i)}
               onMouseLeave={() => setHoveredDay(null)}
-              className={`relative flex items-center justify-center ${
-                d.day === 0
-                  ? ''
-                  : d.activities.length > 0
-                    ? 'cursor-pointer'
-                    : ''
-              }`}
+              className={cn(
+                'relative flex items-center justify-center',
+                d.day > 0 && d.activities.length > 0 && 'cursor-pointer'
+              )}
             >
               {d.day > 0 && (
                 <>
-                  {/* Sized circle */}
                   {circleSize > 0 && (
                     <div
-                      className="absolute rounded-full bg-[var(--color-accent)]/25 transition-all duration-200"
+                      className="bg-primary/20 absolute rounded-full transition-all duration-200"
                       style={{
                         width: `${circleSize}px`,
                         height: `${circleSize}px`,
                       }}
                     />
                   )}
-                  {/* Label: show km by default, show date on hover */}
                   <span
-                    className={`relative text-[10px] leading-none font-medium transition-all ${
+                    className={cn(
+                      'relative text-[10px] leading-none font-medium tabular-nums transition-all',
                       isHovered
-                        ? 'text-[var(--color-text)]'
+                        ? 'text-foreground'
                         : d.activities.length > 0
-                          ? 'text-[var(--color-accent)]'
-                          : 'text-[var(--color-muted)]'
-                    }`}
+                          ? 'text-primary font-semibold'
+                          : 'text-muted-foreground'
+                    )}
                   >
                     {isHovered
                       ? d.day
@@ -179,12 +186,12 @@ export function CalendarWidget({
       </div>
 
       {/* Summary */}
-      <div className="mt-3 flex items-center justify-between border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-muted)]">
+      <div className="border-border text-muted-foreground mt-3 flex items-center justify-between border-t pt-3 text-xs tabular-nums">
         <span>
           {monthCount} {t('calendarActivities')}
         </span>
-        <span>{formatDistance(monthDistance)} km</span>
+        <span className="font-mono">{formatDistance(monthDistance)} km</span>
       </div>
-    </div>
+    </Card>
   );
 }

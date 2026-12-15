@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Download,
+  Gauge,
+  Loader2,
+  TrendingUp,
+  Zap,
+} from 'lucide-react';
 import type { Activity, SportFilter } from '@/types';
 import {
   getAvailableYears,
@@ -8,8 +18,12 @@ import {
   formatPace,
 } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 const MAX_VISIBLE_YEARS = 10;
+
+const BLUE_PALETTE = ['#bfdbfe', '#60a5fa', '#2563eb', '#1e40af'];
 
 interface HeatmapProps {
   activities: Activity[];
@@ -18,7 +32,6 @@ interface HeatmapProps {
   onSelectActivity?: (a: Activity | null) => void;
 }
 
-// Map any activity type to the 4 display categories
 function toDisplayType(type: string): 'Run' | 'Ride' | 'Hike' | 'Training' {
   if (type === 'Run') return 'Run';
   if (type === 'Ride') return 'Ride';
@@ -26,51 +39,12 @@ function toDisplayType(type: string): 'Run' | 'Ride' | 'Hike' | 'Training' {
   return 'Training';
 }
 
-const TYPE_PALETTES: Record<string, string[]> = {
-  Run: ['#fed7aa', '#fb923c', '#f97316', '#ea580c'],
-  Ride: ['#bfdbfe', '#60a5fa', '#3b82f6', '#2563eb'],
-  Hike: ['#bbf7d0', '#4ade80', '#22c55e', '#16a34a'],
-  Training: ['#fce7f3', '#f9a8d4', '#ec4899', '#db2777'],
-};
-
-// Color for single-filter modes (intensity by global max)
-function getColor(distance: number, max: number, filter: SportFilter): string {
-  if (distance === 0) return 'var(--color-border)';
-  const level = Math.ceil(Math.min(distance / max, 1) * 4);
-  const colors: Record<string, string[]> = {
-    all: ['#e9d5ff', '#c084fc', '#a855f7', '#7c3aed'],
-    Run: TYPE_PALETTES.Run,
-    Ride: TYPE_PALETTES.Ride,
-    Hike: TYPE_PALETTES.Hike,
-    Gym: ['#f5d0fe', '#d946ef', '#c026d3', '#a21caf'],
-  };
-  const palette = colors[filter] ?? colors.all;
-  return palette[level - 1] ?? palette[0];
+function getColorByIntensity(ratio: number): string {
+  if (ratio <= 0) return 'var(--muted)';
+  const level = Math.ceil(Math.min(ratio, 1) * BLUE_PALETTE.length);
+  return BLUE_PALETTE[level - 1] ?? BLUE_PALETTE[0];
 }
 
-// Color for "all" mode: ratio is per-type (dayDist / typeMax)
-function getColorAll(typeRatio: number, displayType: string): string {
-  if (typeRatio === 0) return 'var(--color-border)';
-  const level = Math.ceil(Math.min(typeRatio, 1) * 4);
-  const palette = TYPE_PALETTES[displayType] ?? TYPE_PALETTES.Training;
-  return palette[level - 1] ?? palette[0];
-}
-
-function typeLabel(type: string, locale: string): string {
-  const map: Record<string, { zh: string; en: string }> = {
-    Run: { zh: '跑步', en: 'Run' },
-    Ride: { zh: '骑行', en: 'Ride' },
-    Hike: { zh: '徒步', en: 'Hike' },
-    Training: { zh: '训练', en: 'Training' },
-    WeightTraining: { zh: '力量训练', en: 'Weight Training' },
-    Workout: { zh: '综合训练', en: 'Workout' },
-    StairStepper: { zh: '楼梯机', en: 'Stair Stepper' },
-    WaterSport: { zh: '水上运动', en: 'Water Sport' },
-  };
-  return map[type]?.[locale as 'zh' | 'en'] ?? type;
-}
-
-// Dominant display type for a day (by distance; Training is fallback)
 function dominantDisplayType(
   acts: Activity[]
 ): 'Run' | 'Ride' | 'Hike' | 'Training' {
@@ -88,19 +62,17 @@ export function ContributionHeatmap({
   const { t, locale } = useLocale();
   const allYears = getAvailableYears(activities);
   const [selectedYear, setSelectedYear] = useState<number | 'all'>(defaultYear);
-  // Keep internal selection in sync when the parent's `year` prop changes
-  // (e.g. picking a year in StatsCards / ActivityLog). M4 fix.
+
   useEffect(() => {
     setSelectedYear(defaultYear);
   }, [defaultYear]);
-  // yearWindowEnd: index into allYears of the last visible year (0-based, most-recent-first)
+
   const [yearWindowEnd, setYearWindowEnd] = useState(
     Math.min(MAX_VISIBLE_YEARS - 1, allYears.length - 1)
   );
   const captureRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
 
-  const isGym = false;
   const isAll = filter === 'all';
 
   function buildYearGrid(yr: number, acts: Activity[]) {
@@ -114,8 +86,6 @@ export function ContributionHeatmap({
       0
     );
     const runs = yearActivities.filter((a) => a.type === 'Run');
-    // Average pace as distance-weighted mean speed (totalDistance / totalTime),
-    // not an arithmetic mean of per-run speeds. M5 fix.
     const runDistance = runs.reduce((s, a) => s + a.distance, 0);
     const runTime = runs.reduce(
       (s, a) => s + parseMovingTime(a.moving_time),
@@ -123,15 +93,14 @@ export function ContributionHeatmap({
     );
     const avgPace = runTime > 0 && runDistance > 0 ? runDistance / runTime : 0;
 
-    // Per-day totals
     const dayMap = new Map<string, number>();
-    const dayTimeMap = new Map<string, number>(); // date → total seconds (for Training)
+    const dayTimeMap = new Map<string, number>();
     const dayActivitiesMap = new Map<string, Activity[]>();
     for (const a of yearActivities) {
       const day = a.start_date_local.slice(0, 10);
       dayMap.set(
         day,
-        (dayMap.get(day) || 0) + (isGym ? 1 : a.distance > 0 ? a.distance : 1)
+        (dayMap.get(day) || 0) + (a.distance > 0 ? a.distance : 1)
       );
       dayTimeMap.set(
         day,
@@ -142,8 +111,6 @@ export function ContributionHeatmap({
       dayActivitiesMap.set(day, arr);
     }
 
-    // Per-type max (for "all" mode per-type intensity)
-    // Training uses time (seconds), others use distance
     const typeMaxMap: Record<string, number> = {
       Run: 1,
       Ride: 1,
@@ -238,42 +205,6 @@ export function ContributionHeatmap({
       ? ['', '一', '', '三', '', '五', '']
       : ['', 'M', '', 'W', '', 'F', ''];
 
-  // Which display types are present this year
-  const presentDisplayTypes = useMemo(() => {
-    if (!isAll) return [];
-    const yearToCheck = selectedYear === 'all' ? null : selectedYear;
-    const types = new Set(
-      activities
-        .filter(
-          (a) =>
-            yearToCheck === null ||
-            new Date(a.start_date_local).getFullYear() === yearToCheck
-        )
-        .map((a) => toDisplayType(a.type))
-    );
-    return (['Run', 'Training'] as const).filter((t) => types.has(t));
-  }, [activities, selectedYear, isAll]);
-
-  // Gym: monthly session breakdown
-  const gymMonthlyData = useMemo(() => {
-    if (!isGym || selectedYear === 'all') return [];
-    return Array.from({ length: 12 }, (_, m) => {
-      const monthActs = activities.filter((a) => {
-        const d = new Date(a.start_date_local);
-        return d.getFullYear() === selectedYear && d.getMonth() === m;
-      });
-      const byType = Object.fromEntries([] as [string, number][]);
-      return { month: m, total: monthActs.length, byType };
-    });
-  }, [activities, selectedYear, isGym]);
-
-  const gymTypeColors: Record<string, string> = {
-    WeightTraining: '#f97316',
-    Workout: '#c026d3',
-    StairStepper: '#3b82f6',
-    WaterSport: '#06b6d4',
-  };
-
   const heatmapTitle =
     filter === 'Run'
       ? locale === 'zh'
@@ -285,7 +216,6 @@ export function ContributionHeatmap({
     setSelectedYear(yr);
   };
 
-  // Visible year window
   const yearWindowStart = Math.max(0, yearWindowEnd - MAX_VISIBLE_YEARS + 1);
   const visibleYears = allYears.slice(yearWindowStart, yearWindowEnd + 1);
   const canScrollLeft = yearWindowStart > 0;
@@ -303,12 +233,10 @@ export function ContributionHeatmap({
     try {
       const el = captureRef.current;
 
-      // Freeze animations
       el.classList.add('exporting');
       const prevOverflow = el.style.overflow;
       el.style.overflow = 'visible';
 
-      // Wait a frame for styles to settle
       await new Promise((resolve) => requestAnimationFrame(resolve));
 
       const computedBg = getComputedStyle(el).backgroundColor;
@@ -326,7 +254,6 @@ export function ContributionHeatmap({
         cacheBust: true,
       });
 
-      // Restore
       el.classList.remove('exporting');
       el.style.overflow = prevOverflow;
 
@@ -341,7 +268,6 @@ export function ContributionHeatmap({
     }
   };
 
-  // Aggregate stats for "all" mode
   const allStats = useMemo(() => {
     if (selectedYear !== 'all') return null;
     const count = yearData.reduce((s, d) => s + d.stats.count, 0);
@@ -351,10 +277,7 @@ export function ContributionHeatmap({
   }, [yearData, selectedYear]);
 
   return (
-    <div
-      ref={captureRef}
-      className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5"
-    >
+    <Card ref={captureRef} className="gap-0 overflow-x-auto p-5">
       <style>{`
         @keyframes fadeSlideIn {
           from { opacity: 0; transform: translateY(8px); }
@@ -381,120 +304,76 @@ export function ContributionHeatmap({
       `}</style>
 
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{heatmapTitle}</h2>
-        <div className="flex items-center gap-1.5">
-          {/* ALL button */}
-          <button
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant={selectedYear === 'all' ? 'default' : 'ghost'}
+            size="sm"
             onClick={() => handleSelectYear('all')}
-            className={`rounded px-2.5 py-1 text-xs font-medium transition-all ${
-              selectedYear === 'all'
-                ? 'bg-[var(--color-accent)] text-white'
-                : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-            }`}
+            className="h-7 px-2.5 text-xs"
           >
             {locale === 'zh' ? '全部' : 'ALL'}
-          </button>
+          </Button>
 
-          <span className="h-3 w-px bg-[var(--color-border)]" />
+          <span className="bg-border mx-1 h-3.5 w-px" />
 
-          {/* Left arrow */}
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => shiftWindow(-1)}
             disabled={!canScrollLeft}
-            className="flex h-5 w-5 items-center justify-center rounded text-[var(--color-muted)] transition-all hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-20"
+            className="size-7"
+            aria-label="Newer years"
           >
-            <svg
-              className="h-3 w-3"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-          </button>
+            <ChevronLeft className="size-3.5" />
+          </Button>
 
-          {/* Visible year buttons */}
           {visibleYears.map((y) => (
-            <button
+            <Button
               key={y}
+              type="button"
+              variant={selectedYear === y ? 'default' : 'ghost'}
+              size="sm"
               onClick={() => handleSelectYear(y)}
-              className={`rounded px-2.5 py-1 text-xs font-medium transition-all ${
-                selectedYear === y
-                  ? 'bg-[var(--color-accent)] text-white'
-                  : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-              }`}
+              className="h-7 px-2.5 font-mono text-xs tabular-nums"
             >
               {y}
-            </button>
+            </Button>
           ))}
 
-          {/* Right arrow */}
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => shiftWindow(1)}
             disabled={!canScrollRight}
-            className="flex h-5 w-5 items-center justify-center rounded text-[var(--color-muted)] transition-all hover:text-[var(--color-text)] disabled:cursor-not-allowed disabled:opacity-20"
+            className="size-7"
+            aria-label="Older years"
           >
-            <svg
-              className="h-3 w-3"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </button>
+            <ChevronRight className="size-3.5" />
+          </Button>
 
-          <span className="h-3 w-px bg-[var(--color-border)]" />
+          <span className="bg-border mx-1 h-3.5 w-px" />
 
-          {/* Export button */}
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={handleExport}
             disabled={exporting}
             data-export-hidden
-            className="flex h-6 w-6 items-center justify-center rounded text-[var(--color-muted)] transition-all hover:text-[var(--color-text)] disabled:opacity-50"
+            className="size-7"
             title={locale === 'zh' ? '导出图片' : 'Export as image'}
           >
             {exporting ? (
-              <svg
-                className="h-3.5 w-3.5 animate-spin"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <svg
-                className="h-3.5 w-3.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                />
-              </svg>
+              <Download className="size-3.5" />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -511,15 +390,14 @@ export function ContributionHeatmap({
             className="heatmap-year-row"
             style={{ animationDelay: `${idx * 60}ms` }}
           >
-            {/* Year label when showing all */}
             {selectedYear === 'all' && (
               <div className="mb-2 flex items-center gap-2">
-                <span className="text-xs font-semibold text-[var(--color-accent)]">
+                <span className="text-primary font-mono text-xs font-semibold tabular-nums">
                   {yr}
                 </span>
-                <span className="text-xs text-[var(--color-muted)]">
-                  {stats.count} {locale === 'zh' ? '次' : 'sessions'}
-                  {!isGym && ` · ${formatDistance(stats.distance)} km`}
+                <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                  {stats.count} {locale === 'zh' ? '次' : 'sessions'} ·{' '}
+                  {formatDistance(stats.distance)} km
                 </span>
               </div>
             )}
@@ -530,7 +408,7 @@ export function ContributionHeatmap({
                 return (
                   <div
                     key={i}
-                    className="text-xs text-[var(--color-muted)]"
+                    className="text-muted-foreground text-xs"
                     style={{
                       width: `${span * 14}px`,
                       minWidth: `${span * 14}px`,
@@ -561,7 +439,7 @@ export function ContributionHeatmap({
                 {dayLabels.map((d, i) => (
                   <div
                     key={i}
-                    className="flex h-3 w-3 items-center justify-center text-[10px] text-[var(--color-muted)]"
+                    className="text-muted-foreground flex h-3 w-3 items-center justify-center text-[10px]"
                   >
                     {d}
                   </div>
@@ -570,24 +448,23 @@ export function ContributionHeatmap({
               {grid.map((week, wi) => (
                 <div key={wi} className="flex flex-col gap-[3px]">
                   {week.map((day, di) => {
-                    const bgColor =
+                    const ratio =
                       day.distance === 0
-                        ? 'var(--color-border)'
+                        ? 0
                         : isAll
-                          ? getColorAll(day.typeRatio, day.domType)
-                          : getColor(day.distance, max, filter);
+                          ? day.typeRatio
+                          : day.distance / max;
+                    const bgColor = getColorByIntensity(ratio);
                     const titleText =
                       day.activities.length === 0
                         ? day.date
-                        : isGym
-                          ? `${day.date}: ${day.distance} session(s)`
-                          : day.domType === 'Training'
-                            ? `${day.date}: ${Math.round(day.timeSecs / 60)}min`
-                            : `${day.date}: ${(day.activities.reduce((s, a) => s + a.distance, 0) / 1000).toFixed(1)} km`;
+                        : day.domType === 'Training'
+                          ? `${day.date}: ${Math.round(day.timeSecs / 60)}min`
+                          : `${day.date}: ${(day.activities.reduce((s, a) => s + a.distance, 0) / 1000).toFixed(1)} km`;
                     return (
                       <div
                         key={di}
-                        className="h-3 w-3 cursor-pointer rounded-sm transition-colors hover:ring-1 hover:ring-[var(--color-muted)]"
+                        className="hover:ring-muted-foreground h-3 w-3 cursor-pointer rounded-sm transition-colors hover:ring-1"
                         style={{ backgroundColor: bgColor }}
                         title={titleText}
                         onClick={() => {
@@ -604,279 +481,66 @@ export function ContributionHeatmap({
         ))}
       </div>
 
-      {/* Legend */}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        {isAll ? (
-          presentDisplayTypes.map((tp) => (
-            <span
-              key={tp}
-              className="flex items-center gap-1.5 text-[11px] text-[var(--color-muted)]"
-            >
-              <span className="flex gap-[2px]">
-                {TYPE_PALETTES[tp].map((c, i) => (
-                  <span
-                    key={i}
-                    className="inline-block h-2.5 w-2.5 rounded-sm"
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </span>
-              {typeLabel(tp, locale)}
-            </span>
-          ))
-        ) : (
-          <>
-            <span className="text-xs text-[var(--color-muted)]">
-              {t('less')}
-            </span>
-            {[0.1, 0.35, 0.6, 0.82, 1].map((ratio, i) => (
-              <div
-                key={i}
-                className="h-3 w-3 rounded-sm"
-                style={{
-                  backgroundColor: getColor(
-                    ratio * (yearData[0]?.max || 1),
-                    yearData[0]?.max || 1,
-                    filter
-                  ),
-                }}
-              />
-            ))}
-            <span className="text-xs text-[var(--color-muted)]">
-              {t('more')}
-            </span>
-          </>
-        )}
+      {/* Unified Blue Legend */}
+      <div className="mt-3 flex items-center gap-1.5">
+        <span className="text-muted-foreground text-xs">{t('less')}</span>
+        <div
+          className="h-3 w-3 rounded-sm"
+          style={{ backgroundColor: 'var(--muted)' }}
+        />
+        {BLUE_PALETTE.map((c, i) => (
+          <div
+            key={i}
+            className="h-3 w-3 rounded-sm"
+            style={{ backgroundColor: c }}
+          />
+        ))}
+        <span className="text-muted-foreground text-xs">{t('more')}</span>
       </div>
 
       {/* Stats row */}
       {selectedYear === 'all'
         ? allStats && (
-            <div className="mt-4 flex items-center justify-end gap-4 border-t border-[var(--color-border)] pt-4 text-sm text-[var(--color-muted)]">
-              <span className="mr-auto text-xs text-[var(--color-muted)]">
+            <div className="border-border text-muted-foreground mt-4 flex items-center justify-end gap-4 border-t pt-4 text-sm tabular-nums">
+              <span className="text-muted-foreground mr-auto text-xs">
                 {locale === 'zh' ? '全部年份汇总' : 'All-time total'}
               </span>
               <span className="flex items-center gap-1 font-mono">
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
+                <Zap className="text-primary size-3.5" />
                 {allStats.count} {locale === 'zh' ? '次' : 'sessions'}
               </span>
               <span className="flex items-center gap-1 font-mono">
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+                <Clock className="size-3.5" />
                 {(allStats.time / 3600).toFixed(0)}h
               </span>
-              {!isGym && (
-                <span className="flex items-center gap-1 font-mono">
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                    />
-                  </svg>
-                  {formatDistance(allStats.distance)} km
-                </span>
-              )}
+              <span className="flex items-center gap-1 font-mono">
+                <TrendingUp className="size-3.5" />
+                {formatDistance(allStats.distance)} km
+              </span>
             </div>
           )
         : yearData[0] && (
-            <div className="mt-4 flex items-center justify-end gap-4 border-t border-[var(--color-border)] pt-4 text-sm text-[var(--color-muted)]">
+            <div className="border-border text-muted-foreground mt-4 flex items-center justify-end gap-4 border-t pt-4 text-sm tabular-nums">
               <span className="flex items-center gap-1 font-mono">
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
+                <Zap className="text-primary size-3.5" />
                 {yearData[0].stats.count} {locale === 'zh' ? '次' : 'sessions'}
               </span>
               <span className="flex items-center gap-1 font-mono">
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+                <Clock className="size-3.5" />
                 {(yearData[0].stats.time / 3600).toFixed(0)}h
               </span>
-              {!isGym && (
-                <span className="flex items-center gap-1 font-mono">
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                    />
-                  </svg>
-                  {formatDistance(yearData[0].stats.distance)} km
-                </span>
-              )}
+              <span className="flex items-center gap-1 font-mono">
+                <TrendingUp className="size-3.5" />
+                {formatDistance(yearData[0].stats.distance)} km
+              </span>
               {filter === 'Run' && yearData[0].stats.pace > 0 && (
                 <span className="flex items-center gap-1 font-mono">
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
-                    />
-                  </svg>
+                  <Gauge className="size-3.5" />
                   {formatPace(yearData[0].stats.pace)}
                 </span>
               )}
             </div>
           )}
-
-      {/* Gym: monthly frequency bars */}
-      {isGym && gymMonthlyData.length > 0 && (
-        <div className="mt-4 border-t border-[var(--color-border)] pt-4">
-          <p className="mb-3 text-xs text-[var(--color-muted)]">
-            {locale === 'zh' ? '月度频次' : 'Monthly Frequency'}
-          </p>
-          <div className="flex items-end gap-1.5" style={{ height: '64px' }}>
-            {gymMonthlyData.map((m) => {
-              const maxMonthTotal = Math.max(
-                ...gymMonthlyData.map((x) => x.total),
-                1
-              );
-              const barH =
-                m.total > 0
-                  ? Math.max(Math.round((m.total / maxMonthTotal) * 52), 6)
-                  : 0;
-              return (
-                <div
-                  key={m.month}
-                  className="group flex flex-1 flex-col items-center gap-1"
-                >
-                  <div
-                    className="flex w-full items-end justify-center"
-                    style={{ height: '52px' }}
-                  >
-                    {m.total > 0 && (
-                      <div
-                        className="relative w-full overflow-hidden rounded-t-sm"
-                        style={{ height: `${barH}px` }}
-                      >
-                        {([] as string[])
-                          .filter(
-                            (t) => (m.byType as Record<string, number>)[t] > 0
-                          )
-                          .map((t) => {
-                            const segPct =
-                              ((m.byType as Record<string, number>)[t] /
-                                m.total) *
-                              100;
-                            return (
-                              <div
-                                key={t}
-                                className="w-full"
-                                style={{
-                                  height: `${segPct}%`,
-                                  backgroundColor: gymTypeColors[t],
-                                }}
-                              />
-                            );
-                          })}
-                        <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-[8px] whitespace-nowrap text-[var(--color-accent)] opacity-0 transition-opacity group-hover:opacity-100">
-                          {m.total}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-[9px] text-[var(--color-muted)]">
-                    {
-                      [
-                        'J',
-                        'F',
-                        'M',
-                        'A',
-                        'M',
-                        'J',
-                        'J',
-                        'A',
-                        'S',
-                        'O',
-                        'N',
-                        'D',
-                      ][m.month]
-                    }
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-4">
-            {([] as string[])
-              .filter((t) => activities.some((a) => a.type === t))
-              .map((t) => (
-                <span
-                  key={t}
-                  className="flex items-center gap-1 text-[10px] text-[var(--color-muted)]"
-                >
-                  <span
-                    className="inline-block h-2.5 w-2.5 rounded-sm"
-                    style={{ backgroundColor: gymTypeColors[t] }}
-                  />
-                  {typeLabel(t, locale)}
-                </span>
-              ))}
-          </div>
-        </div>
-      )}
-    </div>
+    </Card>
   );
 }

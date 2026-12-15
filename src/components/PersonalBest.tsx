@@ -1,6 +1,9 @@
+import { Trophy } from 'lucide-react';
 import type { Activity } from '@/types';
 import { useLocale } from '@/hooks/useLocale';
 import { parseMovingTime } from '@/hooks/useActivities';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface PersonalBestProps {
   activities: Activity[];
@@ -29,7 +32,6 @@ export function PersonalBest({
 }: PersonalBestProps) {
   const { locale } = useLocale();
 
-  // Only outdoor runs with valid GPS tracks (polyline must be substantial, not just a point)
   const runs = activities.filter(
     (a) =>
       a.type === 'Run' && a.summary_polyline && a.summary_polyline.length > 20
@@ -54,10 +56,9 @@ export function PersonalBest({
     const matching = runs.filter((a) => {
       const km = a.distance / 1000;
       if (km < min || km > max) return false;
-      // Filter out GPS drift: pace must be reasonable (3:00/km ~ 8:00/km)
       const time = parseMovingTime(a.moving_time);
-      const pacePerKm = time / km; // seconds per km
-      return pacePerKm >= 180 && pacePerKm <= 480; // 3min/km to 8min/km
+      const pacePerKm = time / km;
+      return pacePerKm >= 180 && pacePerKm <= 480;
     });
     if (matching.length === 0) return { key, activity: null, time: 0 };
     const best = matching.reduce((b, a) => {
@@ -72,46 +73,35 @@ export function PersonalBest({
   if (!hasBests) return null;
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3 transition-all duration-300 hover:border-[var(--color-accent)]/30 hover:bg-[var(--color-accent)]/5 hover:shadow-[var(--color-accent)]/5 hover:shadow-lg">
+    <Card className="hover:border-primary/35 hover:bg-accent/20 gap-0 px-4 py-3.5 transition-colors">
       <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-        <svg
-          className="h-4 w-4 text-[var(--color-accent)]"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
-          />
-        </svg>
+        <Trophy className="text-primary size-4" />
         {locale === 'zh' ? '个人最佳' : 'Personal Best'}
       </h3>
 
-      <div className="divide-y divide-[var(--color-border)]">
+      <div className="divide-border divide-y">
         {bests.map(({ key, activity, time }) => (
           <div
             key={key}
-            className={`flex items-center justify-between py-1.5 ${
-              activity
-                ? '-mx-2 cursor-pointer rounded-lg px-2 transition-colors hover:bg-[var(--color-bg)]'
-                : ''
-            }`}
+            className={cn(
+              'flex items-center justify-between py-1.5',
+              activity &&
+                'hover:bg-accent -mx-2 cursor-pointer rounded-md px-2 transition-colors'
+            )}
             onClick={() => activity && onSelectActivity?.(activity)}
           >
-            <span className="text-xs text-[var(--color-text)]">
-              {labels[key]}
-            </span>
+            <span className="text-foreground text-xs">{labels[key]}</span>
             <span
-              className={`font-mono text-xs font-bold ${activity ? 'text-[var(--color-accent)]' : 'text-[var(--color-muted)]'}`}
+              className={cn(
+                'font-mono text-xs font-semibold tabular-nums',
+                activity ? 'text-primary' : 'text-muted-foreground'
+              )}
             >
               {activity ? formatTime(time) : '--'}
             </span>
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

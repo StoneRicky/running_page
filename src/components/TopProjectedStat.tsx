@@ -1,22 +1,21 @@
 import { useState, useMemo, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { useInterval } from '@/hooks/useInterval';
 import { useLocale } from '@/hooks/useLocale';
 import type { Activity } from '@/types';
 import { DIST_UNIT, M_TO_DIST, isRunActivity } from '@/utils/yearTargetUtils';
-import YearTargetModal from '@/components/YearTargetModal';
 
 interface TopProjectedStatProps {
   activities: Activity[];
+  onOpenModal: (year: number) => void;
 }
 
 export default function TopProjectedStat({
   activities,
+  onOpenModal,
 }: TopProjectedStatProps) {
   const { t } = useLocale();
   const [currentYear] = useState(() => new Date().getFullYear());
   const currentYearStr = currentYear.toString();
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
   const currentYearDistance = useMemo(() => {
     return (
@@ -52,48 +51,26 @@ export default function TopProjectedStat({
     setProjectedValue(getProjected());
   }, 100);
 
-  const handleClose = useCallback(() => {
-    setIsModalOpen(false);
-  }, []);
-
   return (
-    <>
-      <div
-        className="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-card)] p-1 pr-3 text-[var(--color-text)] shadow-sm transition-all duration-300 select-none hover:scale-[1.02] hover:border-[var(--color-accent)]/50 hover:shadow-md active:scale-[0.98]"
-        title={t('projectedTooltip')}
-        onClick={() => setIsModalOpen(true)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            setIsModalOpen(true);
-          }
-        }}
-      >
-        <span className="inline-flex h-full items-center rounded-full bg-[var(--color-accent)]/12 px-2.5 text-xs font-bold tracking-wide text-[var(--color-accent)] transition-colors group-hover:bg-[var(--color-accent)] group-hover:text-white">
-          {t('projectedTitle')}
-        </span>
-        <span className="font-mono text-sm font-extrabold tracking-tight tabular-nums sm:text-base">
-          {projectedValue}
-        </span>
-        <span className="text-xs font-bold uppercase opacity-75">
-          {DIST_UNIT}
-        </span>
-        <span className="relative ml-0.5 flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 shadow-sm" />
-        </span>
-      </div>
-
-      {isModalOpen &&
-        createPortal(
-          <YearTargetModal
-            activities={activities}
-            initialYear={currentYear}
-            onClose={handleClose}
-          />,
-          document.body
-        )}
-    </>
+    <button
+      type="button"
+      className="group border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-ring inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border p-1 pr-3 shadow-xs transition-all duration-200 select-none focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]"
+      title={t('projectedTooltip')}
+      onClick={() => onOpenModal(currentYear)}
+    >
+      <span className="bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground inline-flex h-full items-center rounded-full px-2.5 text-xs font-semibold tracking-wide transition-colors">
+        {t('projectedTitle')}
+      </span>
+      <span className="font-mono text-sm font-bold tracking-tight tabular-nums sm:text-base">
+        {projectedValue}
+      </span>
+      <span className="text-muted-foreground text-xs font-semibold uppercase">
+        {DIST_UNIT}
+      </span>
+      <span className="relative ml-0.5 flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+      </span>
+    </button>
   );
 }
