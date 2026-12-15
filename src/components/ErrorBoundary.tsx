@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { resetActivityData } from '@/hooks/useActivities';
+import { Button } from '@/components/ui/button';
 
 interface Props {
   children: ReactNode;
@@ -36,28 +37,19 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          className="flex min-h-screen flex-col items-center justify-center gap-3"
-          style={{
-            backgroundColor: 'var(--color-bg, #0d1117)',
-            color: 'var(--color-muted, #8b949e)',
-          }}
-        >
-          <p
-            className="text-base font-medium"
-            style={{ color: 'var(--color-text, #e6edf3)' }}
-          >
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
+          <p className="text-base font-medium text-foreground">
             Failed to load activities
           </p>
           <p className="text-xs">{this.state.message}</p>
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={this.handleRetry}
-            className="mt-1 rounded-md px-4 py-1.5 text-sm font-medium text-white"
-            style={{ backgroundColor: 'var(--color-accent, #a855f7)' }}
+            className="mt-1"
           >
             Retry
-          </button>
+          </Button>
         </div>
       );
     }

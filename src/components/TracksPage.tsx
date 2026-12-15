@@ -3,6 +3,14 @@ import { toPng } from 'html-to-image';
 import * as polyline from '@mapbox/polyline';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  X,
+} from 'lucide-react';
 import type { Activity } from '@/types';
 import {
   getAvailableYears,
@@ -12,12 +20,16 @@ import {
 } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { MAPBOX_TOKEN } from '@/config';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 type SportType = 'Run';
 
 interface TracksPageProps {
   activities: Activity[];
   filter: string;
+  dark?: boolean;
   onBack: () => void;
   onSelectActivity?: (a: Activity | null) => void;
 }
@@ -67,7 +79,11 @@ function TrackThumb({
   if (!points) return null;
   return (
     <div
-      className={`group relative cursor-pointer rounded transition-all ${selected ? 'ring-2 ring-[var(--color-accent)] ring-offset-1 ring-offset-[var(--color-bg)]' : ''}`}
+      className={cn(
+        'group relative cursor-pointer rounded transition-all',
+        selected &&
+          'ring-2 ring-primary ring-offset-1 ring-offset-background'
+      )}
       onClick={onClick}
       title={`${activity.name} — ${(activity.distance / 1000).toFixed(1)} km`}
     >
@@ -75,7 +91,10 @@ function TrackThumb({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className={`transition-opacity ${selected ? 'opacity-100' : 'opacity-60 group-hover:opacity-100'}`}
+        className={cn(
+          'transition-opacity',
+          selected ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
+        )}
       >
         <polyline
           points={points}
@@ -104,30 +123,31 @@ function TrackMap({
   const mapReady = useRef(false);
   const activityRef = useRef(activity);
   const activitiesRef = useRef(activities);
-  const style =
-    dark !== false
-      ? 'mapbox://styles/mapbox/dark-v11'
-      : 'mapbox://styles/mapbox/light-v11';
+  const isDarkRef = useRef(dark !== false);
 
-  // Keep the latest props in refs via an effect (not during render) so the
-  // stable updateRoutes callback below can read them at event time. This is
-  // the React-recommended alternative to writing ref.current during render
-  // (react-hooks/refs).
+  const isDark = dark !== false;
+  const style = isDark
+    ? 'mapbox://styles/mapbox/dark-v11'
+    : 'mapbox://styles/mapbox/light-v11';
+
   useEffect(() => {
     activityRef.current = activity;
     activitiesRef.current = activities;
+    isDarkRef.current = dark !== false;
   });
 
-  // Stable callback ref — always reads latest data from refs
   const updateRoutes = useRef(() => {
     const m = map.current;
     if (!m || !mapReady.current) return;
     const act = activityRef.current;
     const acts = activitiesRef.current;
+    const darkMode = isDarkRef.current;
+
     ['selected', 'all-routes'].forEach((id) => {
       if (m.getLayer(id)) m.removeLayer(id);
       if (m.getSource(id)) m.removeSource(id);
     });
+
     if (act?.summary_polyline) {
       const coords = polyline
         .decode(act.summary_polyline)
@@ -155,6 +175,7 @@ function TrackMap({
       m.fitBounds(bounds, { padding: 50, maxZoom: 14 });
       return;
     }
+
     const features = acts
       .filter((a) => a.summary_polyline)
       .map((a) => ({
@@ -168,6 +189,7 @@ function TrackMap({
         },
       }));
     if (!features.length) return;
+
     m.addSource('all-routes', {
       type: 'geojson',
       data: { type: 'FeatureCollection', features },
@@ -177,19 +199,9 @@ function TrackMap({
       type: 'line',
       source: 'all-routes',
       paint: {
-        'line-color': [
-          'match',
-          ['get', 'type'],
-          'Run',
-          '#f97316',
-          'Ride',
-          '#3b82f6',
-          'Hike',
-          '#22c55e',
-          '#a855f7',
-        ],
+        'line-color': darkMode ? '#3b82f6' : '#2563eb',
         'line-width': 1.2,
-        'line-opacity': 0.5,
+        'line-opacity': 0.55,
       },
     });
     const allCoords = features.flatMap(
@@ -208,11 +220,15 @@ function TrackMap({
     );
   });
 
-  // Init map once
   useEffect(() => {
     if (!mapContainer.current) return;
     if (map.current) {
+      mapReady.current = false;
       map.current.setStyle(style);
+      map.current.once('style.load', () => {
+        mapReady.current = true;
+        updateRoutes.current();
+      });
       return;
     }
     mapboxgl.accessToken = MAPBOX_TOKEN;
@@ -235,7 +251,6 @@ function TrackMap({
     };
   }, [dark]);
 
-  // Re-render routes when selection or data changes
   useEffect(() => {
     if (mapReady.current) updateRoutes.current();
   }, [activity, activities]);
@@ -246,13 +261,14 @@ function TrackMap({
 function getColor(a: Activity): string {
   if (a.type === 'Run') {
     const km = a.distance / 1000;
-    return km >= 40 ? '#ef4444' : km >= 20 ? '#f97316' : '#f97316';
+    return km >= 20 ? '#1d4ed8' : '#3b82f6';
   }
-  return '#a855f7';
+  return '#60a5fa';
 }
 
 export function TracksPage({
   activities,
+  dark,
   onBack,
   onSelectActivity,
 }: TracksPageProps) {
@@ -265,11 +281,9 @@ export function TracksPage({
   );
   const [sortBy, setSortBy] = useState<'date' | 'distance'>('date');
 
-  // Export
   const captureRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
 
-  // Year pagination
   const MAX_YEARS = 10;
   const [yearPage, setYearPage] = useState(0);
   const totalYearPages = Math.ceil(allYears.length / MAX_YEARS);
@@ -278,10 +292,8 @@ export function TracksPage({
     yearPage * MAX_YEARS + MAX_YEARS
   );
 
-  // Determine which sport types exist
   const hasSport = (t: SportType) => activities.some((a) => a.type === t);
 
-  // Filtered base (year + sport)
   const base = activities.filter((a) => {
     if (
       selectedYear !== null &&
@@ -296,7 +308,6 @@ export function TracksPage({
     (a) => a.summary_polyline && a.summary_polyline.length > 20
   );
 
-  // Stats for left panel
   const totalDist = base.reduce((s, a) => s + a.distance, 0);
   const totalTime = base.reduce(
     (s, a) => s + parseMovingTime(a.moving_time),
@@ -308,7 +319,6 @@ export function TracksPage({
       ? runs.reduce((s, a) => s + a.average_speed, 0) / runs.length
       : 0;
 
-  // Cluster tracks — defer heavy work
   type Cluster = { representative: Activity; count: number; color: string };
   const [clusteredTracks, setClusteredTracks] = useState<Cluster[]>([]);
   const [clustering, setClustering] = useState(true);
@@ -379,33 +389,24 @@ export function TracksPage({
     onSelectActivity?.(a);
   };
 
-  const allSportTabs: { label: string; value: SportType; color: string }[] = [
-    { label: locale === 'zh' ? '跑步' : 'Run', value: 'Run', color: '#f97316' },
+  const allSportTabs: { label: string; value: SportType }[] = [
+    { label: locale === 'zh' ? '跑步' : 'Run', value: 'Run' },
   ];
 
   return (
     <div className="mx-auto max-w-[1400px] px-6 py-6">
       {/* Top bar: back + title */}
-      <div className="mb-5 flex items-center gap-4">
-        <button
+      <div className="mb-5 flex items-center gap-3">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
           onClick={onBack}
-          className="flex shrink-0 items-center gap-1.5 text-sm text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
+          className="gap-1.5 text-muted-foreground hover:text-foreground"
         >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            />
-          </svg>
+          <ArrowLeft className="size-4" />
           {locale === 'zh' ? '返回' : 'Back'}
-        </button>
+        </Button>
         <h1 className="shrink-0 text-lg font-bold">
           {locale === 'zh' ? '轨迹墙' : 'Track Wall'}
         </h1>
@@ -415,82 +416,74 @@ export function TracksPage({
         {/* Left: stats + map */}
         <div className="flex flex-col gap-4">
           {/* Stats card */}
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
-            <p className="mb-3 text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
+          <Card className="gap-0 p-4">
+            <p className="mb-3 font-mono text-[10px] tracking-wider text-muted-foreground uppercase tabular-nums">
               {selectedYear ?? (locale === 'zh' ? '全部' : 'Total')}
             </p>
             <div className="space-y-3">
               <div>
-                <p className="text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
+                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
                   {locale === 'zh' ? '活动' : 'Activities'}
                 </p>
-                <p className="font-mono text-2xl font-bold text-[var(--color-accent)]">
+                <p className="font-mono text-2xl font-bold text-primary tabular-nums">
                   {base.length}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
+                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
                   {locale === 'zh' ? '距离' : 'Distance'}
                 </p>
-                <p className="font-mono text-2xl font-bold">
+                <p className="font-mono text-2xl font-bold tabular-nums">
                   {formatDistance(totalDist)}{' '}
-                  <span className="text-sm font-normal text-[var(--color-muted)]">
+                  <span className="text-sm font-normal text-muted-foreground">
                     km
                   </span>
                 </p>
               </div>
               <div>
-                <p className="text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
+                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
                   {locale === 'zh' ? '时间' : 'Time'}
                 </p>
-                <p className="font-mono text-lg font-bold">
+                <p className="font-mono text-lg font-bold tabular-nums">
                   {Math.floor(totalTime / 3600)}h{' '}
                   {Math.floor((totalTime % 3600) / 60)}m
                 </p>
               </div>
               {avgPace > 0 && (
                 <div>
-                  <p className="text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
+                  <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
                     {locale === 'zh' ? '均配速' : 'Avg Pace'}
                   </p>
-                  <p className="font-mono text-lg font-bold">
+                  <p className="font-mono text-lg font-bold tabular-nums">
                     {formatPace(avgPace)}
                   </p>
                 </div>
               )}
             </div>
-          </div>
+          </Card>
 
-          {/* Activity detail — only when a single track is selected */}
+          {/* Activity detail */}
           {selectedActivity && (
-            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+            <Card className="gap-0 px-4 py-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
+                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
                   {locale === 'zh' ? '已选记录' : 'Selected'}
                 </p>
-                <button
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setSelectedActivity(null)}
-                  className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
+                  className="size-6 text-muted-foreground hover:text-foreground"
+                  aria-label="Close selection"
                 >
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
+                  <X className="size-3.5" />
+                </Button>
               </div>
               <p className="mb-0.5 truncate text-xs font-semibold">
                 {selectedActivity.name}
               </p>
-              <p className="mb-2 text-[10px] text-[var(--color-muted)]">
+              <p className="mb-2 text-[10px] text-muted-foreground tabular-nums">
                 {new Date(selectedActivity.start_date_local).toLocaleDateString(
                   locale === 'zh' ? 'zh-CN' : 'en-US',
                   { year: 'numeric', month: 'short', day: 'numeric' }
@@ -502,21 +495,21 @@ export function TracksPage({
               </p>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <p className="text-[9px] tracking-wider text-[var(--color-muted)] uppercase">
+                  <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
                     {locale === 'zh' ? '距离' : 'Distance'}
                   </p>
-                  <p className="font-mono text-base leading-tight font-bold">
+                  <p className="font-mono text-base leading-tight font-bold tabular-nums">
                     {(selectedActivity.distance / 1000).toFixed(2)}{' '}
-                    <span className="text-[10px] font-normal text-[var(--color-muted)]">
+                    <span className="text-[10px] font-normal text-muted-foreground">
                       km
                     </span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-[9px] tracking-wider text-[var(--color-muted)] uppercase">
+                  <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
                     {locale === 'zh' ? '时间' : 'Time'}
                   </p>
-                  <p className="font-mono text-base leading-tight font-bold">
+                  <p className="font-mono text-base leading-tight font-bold tabular-nums">
                     {(() => {
                       const s = parseMovingTime(selectedActivity.moving_time);
                       return `${Math.floor(s / 3600) ? Math.floor(s / 3600) + 'h ' : ''}${Math.floor((s % 3600) / 60)}m`;
@@ -525,12 +518,12 @@ export function TracksPage({
                 </div>
                 {selectedActivity.average_speed > 0 && (
                   <div>
-                    <p className="text-[9px] tracking-wider text-[var(--color-muted)] uppercase">
+                    <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
                       {locale === 'zh' ? '配速' : 'Pace'}
                     </p>
-                    <p className="font-mono text-base leading-tight font-bold">
+                    <p className="font-mono text-base leading-tight font-bold tabular-nums">
                       {formatPace(selectedActivity.average_speed)}{' '}
-                      <span className="text-[10px] font-normal text-[var(--color-muted)]">
+                      <span className="text-[10px] font-normal text-muted-foreground">
                         /km
                       </span>
                     </p>
@@ -539,12 +532,12 @@ export function TracksPage({
                 {selectedActivity.elevation_gain != null &&
                   selectedActivity.elevation_gain > 0 && (
                     <div>
-                      <p className="text-[9px] tracking-wider text-[var(--color-muted)] uppercase">
+                      <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
                         {locale === 'zh' ? '爬升' : 'Elev'}
                       </p>
-                      <p className="font-mono text-base leading-tight font-bold">
+                      <p className="font-mono text-base leading-tight font-bold tabular-nums">
                         {Math.round(selectedActivity.elevation_gain)}{' '}
-                        <span className="text-[10px] font-normal text-[var(--color-muted)]">
+                        <span className="text-[10px] font-normal text-muted-foreground">
                           m
                         </span>
                       </p>
@@ -553,105 +546,121 @@ export function TracksPage({
                 {selectedActivity.average_heartrate != null &&
                   selectedActivity.average_heartrate > 0 && (
                     <div>
-                      <p className="text-[9px] tracking-wider text-[var(--color-muted)] uppercase">
+                      <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
                         {locale === 'zh' ? '心率' : 'HR'}
                       </p>
-                      <p className="font-mono text-base leading-tight font-bold">
+                      <p className="font-mono text-base leading-tight font-bold tabular-nums">
                         {Math.round(selectedActivity.average_heartrate)}{' '}
-                        <span className="text-[10px] font-normal text-[var(--color-muted)]">
+                        <span className="text-[10px] font-normal text-muted-foreground">
                           bpm
                         </span>
                       </p>
                     </div>
                   )}
               </div>
-            </div>
+            </Card>
           )}
 
           {/* Map */}
-          <div
-            className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]"
-            style={{ height: 260 }}
-          >
+          <Card className="h-[260px] gap-0 overflow-hidden p-0">
             <TrackMap
               activity={selectedActivity}
               activities={withPolyline}
-              dark
+              dark={dark}
             />
-          </div>
+          </Card>
         </div>
 
-        {/* Right: track grid with year filter inside */}
+        {/* Right: track grid */}
         <div className="min-w-0">
-          <div
-            ref={captureRef}
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4"
-          >
+          <Card ref={captureRef} className="gap-0 p-4">
             {/* Year pills + sport filter */}
-            <div className="mb-4 flex items-center gap-1.5 border-b border-[var(--color-border)] pb-3">
+            <div className="mb-4 flex flex-wrap items-center gap-1.5 border-b border-border pb-3">
               {totalYearPages > 1 && (
-                <button
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setYearPage((p) => Math.max(0, p - 1))}
                   disabled={yearPage === 0}
-                  className="px-1 text-base leading-none text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] disabled:opacity-30"
+                  className="size-7"
+                  aria-label="Previous years"
                 >
-                  ‹
-                </button>
+                  <ChevronLeft className="size-3.5" />
+                </Button>
               )}
-              <button
+              <Button
+                type="button"
+                variant={selectedYear === null ? 'default' : 'ghost'}
+                size="sm"
                 onClick={() => setSelectedYear(null)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${selectedYear === null ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+                className="h-7 rounded-full px-3 text-xs"
               >
                 {locale === 'zh' ? '全部' : 'All'}
-              </button>
+              </Button>
               {visibleYears.map((yr) => (
-                <button
+                <Button
                   key={yr}
+                  type="button"
+                  variant={selectedYear === yr ? 'default' : 'ghost'}
+                  size="sm"
                   onClick={() =>
                     setSelectedYear(selectedYear === yr ? null : yr)
                   }
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${selectedYear === yr ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+                  className="h-7 rounded-full px-3 font-mono text-xs tabular-nums"
                 >
                   {yr}
-                </button>
+                </Button>
               ))}
               {totalYearPages > 1 && (
-                <button
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() =>
                     setYearPage((p) => Math.min(totalYearPages - 1, p + 1))
                   }
                   disabled={yearPage === totalYearPages - 1}
-                  className="px-1 text-base leading-none text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] disabled:opacity-30"
+                  className="size-7"
+                  aria-label="Next years"
                 >
-                  ›
-                </button>
+                  <ChevronRight className="size-3.5" />
+                </Button>
               )}
+
               {/* Sport filter — right side */}
               <div className="ml-auto flex items-center gap-1.5">
-                <button
+                <Button
+                  type="button"
+                  variant={sportFilter === null ? 'default' : 'outline'}
+                  size="sm"
                   onClick={() => setSportFilter(null)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${sportFilter === null ? 'border-transparent bg-[var(--color-accent)] text-white' : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+                  className="h-7 rounded-full px-3 text-xs"
                 >
                   {locale === 'zh' ? '全部' : 'All'}
-                </button>
+                </Button>
                 {allSportTabs
                   .filter((t) => hasSport(t.value))
-                  .map(({ label, value, color }) => (
-                    <button
+                  .map(({ label, value }) => (
+                    <Button
                       key={value}
+                      type="button"
+                      variant={sportFilter === value ? 'default' : 'outline'}
+                      size="sm"
                       onClick={() =>
                         setSportFilter(sportFilter === value ? null : value)
                       }
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${sportFilter === value ? 'border-transparent text-white' : 'border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
-                      style={
-                        sportFilter === value ? { backgroundColor: color } : {}
-                      }
+                      className="h-7 rounded-full px-3 text-xs"
                     >
                       {label}
-                    </button>
+                    </Button>
                   ))}
-                <span className="mx-1 h-3 w-px bg-[var(--color-border)]" />
-                <button
+                <span className="mx-1 h-3.5 w-px bg-border" />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  data-export-hidden
                   onClick={async () => {
                     if (!captureRef.current || exporting) return;
                     setExporting(true);
@@ -662,8 +671,19 @@ export function TracksPage({
                       await new Promise((resolve) =>
                         requestAnimationFrame(resolve)
                       );
+                      const computedBg = getComputedStyle(el).backgroundColor;
                       const dataUrl = await toPng(el, {
+                        backgroundColor:
+                          computedBg === 'rgba(0, 0, 0, 0)' ||
+                          computedBg === 'transparent'
+                            ? '#ffffff'
+                            : computedBg,
                         pixelRatio: 2,
+                        filter: (node) =>
+                          !(
+                            node instanceof HTMLElement &&
+                            node.hasAttribute('data-export-hidden')
+                          ),
                         cacheBust: true,
                       });
                       el.style.overflow = prevOverflow;
@@ -679,39 +699,15 @@ export function TracksPage({
                     }
                   }}
                   disabled={exporting}
-                  className="flex h-6 w-6 items-center justify-center rounded text-[var(--color-muted)] transition-all hover:text-[var(--color-text)] disabled:opacity-50"
+                  className="size-7"
                   title={locale === 'zh' ? '导出图片' : 'Export as image'}
                 >
                   {exporting ? (
-                    <svg
-                      className="h-3.5 w-3.5 animate-spin"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                      />
-                    </svg>
+                    <Loader2 className="size-3.5 animate-spin" />
                   ) : (
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                      />
-                    </svg>
+                    <Download className="size-3.5" />
                   )}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -720,13 +716,13 @@ export function TracksPage({
                 {Array.from({ length: 40 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-[80px] w-[80px] animate-pulse rounded bg-[var(--color-border)]"
+                    className="h-[80px] w-[80px] animate-pulse rounded bg-muted"
                     style={{ animationDelay: `${i * 20}ms` }}
                   />
                 ))}
               </div>
             ) : clusteredTracks.length === 0 ? (
-              <p className="py-8 text-center text-sm text-[var(--color-muted)]">
+              <p className="py-8 text-center text-sm text-muted-foreground">
                 {locale === 'zh' ? '暂无轨迹数据' : 'No tracks found'}
               </p>
             ) : (
@@ -747,7 +743,7 @@ export function TracksPage({
                         onClick={() => handleSelectTrack(a)}
                       />
                       {count > 1 && (
-                        <span className="pointer-events-none absolute right-1 bottom-1 rounded bg-[var(--color-bg)]/80 px-1 py-0.5 text-[9px] leading-none font-bold text-[var(--color-muted)]">
+                        <span className="pointer-events-none absolute right-1 bottom-1 rounded bg-background/85 px-1 py-0.5 font-mono text-[9px] leading-none font-bold text-muted-foreground tabular-nums">
                           ×{count}
                         </span>
                       )}
@@ -758,47 +754,55 @@ export function TracksPage({
 
             {/* Legend + sort */}
             {!clustering && clusteredTracks.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-muted)]">
-                {sportFilter === null || sportFilter === 'Run' ? (
+              <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
+                {(sportFilter === null || sportFilter === 'Run') && (
                   <>
                     <span className="flex items-center gap-1.5">
-                      <span className="inline-block h-0.5 w-3 rounded bg-[#f97316]" />
+                      <span className="inline-block h-0.5 w-3 rounded bg-[#3b82f6]" />
                       {locale === 'zh' ? '跑步' : 'Run'}
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="inline-block h-0.5 w-3 rounded bg-[#ef4444]" />
+                      <span className="inline-block h-0.5 w-3 rounded bg-[#1d4ed8]" />
                       {locale === 'zh' ? '跑步 >20km' : 'Run >20km'}
                     </span>
                   </>
-                ) : null}
-                {null}
-                {null}
-                <div className="ml-auto flex items-center gap-1">
+                )}
+                <div className="ml-auto flex items-center gap-1 font-mono tabular-nums">
                   <span>
                     {clusteredTracks.length}{' '}
                     {locale === 'zh' ? '条路线' : 'routes'}
                   </span>
-                  <span className="mx-1.5 text-[var(--color-border)]">·</span>
+                  <span className="mx-1.5 text-border">·</span>
                   <button
+                    type="button"
                     onClick={() => setSortBy('date')}
-                    className={`transition-colors ${sortBy === 'date' ? 'font-medium text-[var(--color-text)]' : 'hover:text-[var(--color-text)]'}`}
+                    className={cn(
+                      'cursor-pointer transition-colors',
+                      sortBy === 'date'
+                        ? 'font-semibold text-foreground'
+                        : 'hover:text-foreground'
+                    )}
                   >
                     {locale === 'zh' ? '时间' : 'Date'}
                   </button>
-                  <span className="text-[var(--color-border)]">/</span>
+                  <span className="text-border">/</span>
                   <button
+                    type="button"
                     onClick={() => setSortBy('distance')}
-                    className={`transition-colors ${sortBy === 'distance' ? 'font-medium text-[var(--color-text)]' : 'hover:text-[var(--color-text)]'}`}
+                    className={cn(
+                      'cursor-pointer transition-colors',
+                      sortBy === 'distance'
+                        ? 'font-semibold text-foreground'
+                        : 'hover:text-foreground'
+                    )}
                   >
                     {locale === 'zh' ? '距离' : 'Dist'}
                   </button>
                 </div>
               </div>
             )}
-          </div>
-          {/* end track grid card */}
+          </Card>
         </div>
-        {/* end right column */}
       </div>
     </div>
   );

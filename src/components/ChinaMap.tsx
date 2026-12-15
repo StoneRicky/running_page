@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import type { Activity, SportFilter } from '@/types';
 import { useLocale } from '@/hooks/useLocale';
 import { extractProvince } from '@/hooks/useActivities';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface ChinaMapProps {
   activities: Activity[];
@@ -19,7 +23,6 @@ type GeoFeature = {
   };
 };
 
-// Simple equirectangular projection bounded to China
 const BOUNDS = { minLng: 73, maxLng: 136, minLat: 15, maxLat: 54 };
 
 function project(
@@ -51,7 +54,6 @@ function featureToPath(feature: GeoFeature, w: number, h: number): string {
       .map((r) => ringToPath(r, w, h))
       .join(' ');
   }
-  // MultiPolygon
   return (coordinates as unknown as number[][][][])
     .flatMap((poly) => poly.map((r) => ringToPath(r, w, h)))
     .join(' ');
@@ -70,14 +72,12 @@ export function ChinaMap({
   const SVG_W = 260;
   const SVG_H = 190;
 
-  // Lazy-load GeoJSON to keep initial bundle small
   useEffect(() => {
     import('../assets/china-provinces.json').then((mod) => {
       setFeatures((mod.default as { features: GeoFeature[] }).features);
     });
   }, []);
 
-  // Build province → activity count map
   const provinceCount = useMemo(() => {
     const map = new Map<string, number>();
     for (const a of activities) {
@@ -101,48 +101,34 @@ export function ChinaMap({
   }
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+    <Card className="gap-0 p-5">
       {/* Header */}
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-base font-semibold">
           {locale === 'zh' ? '足迹地图' : 'Footprint Map'}
         </h2>
-        <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {selectedProvince ? (
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onSelectProvince?.(null)}
-              className="flex items-center gap-1 text-[var(--color-accent)] transition-opacity hover:opacity-70"
+              className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
             >
-              <svg
-                className="h-3 w-3"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+              <X className="size-3" />
               {locale === 'zh' ? '清除筛选' : 'Clear'}
-            </button>
+            </Button>
           ) : (
-            <>
-              <span className="font-mono font-bold text-[var(--color-accent)]">
-                {visitedCount}
-              </span>
-              <span>
-                / {features.length || 35}{' '}
-                {locale === 'zh' ? '省份' : 'provinces'}
-              </span>
-            </>
+            <span className="font-mono tabular-nums">
+              <span className="font-bold text-primary">{visitedCount}</span> /{' '}
+              {features.length || 35} {locale === 'zh' ? '省份' : 'provinces'}
+            </span>
           )}
         </div>
       </div>
 
-      {/* SVG Map — aspect-ratio wrapper prevents stretching */}
+      {/* SVG Map */}
       <div className="relative" style={{ aspectRatio: `${SVG_W} / ${SVG_H}` }}>
         <svg
           key={filter}
@@ -162,20 +148,16 @@ export function ChinaMap({
             let fill: string;
             if (visited) {
               if (isSelected) {
-                fill = 'var(--color-accent)';
+                fill = 'var(--primary)';
               } else if (isHovered) {
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 80%, transparent)';
+                fill = 'color-mix(in srgb, var(--primary) 80%, transparent)';
               } else if (selectedProvince) {
-                // dim other provinces when one is selected
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 25%, transparent)';
+                fill = 'color-mix(in srgb, var(--primary) 25%, transparent)';
               } else {
-                fill =
-                  'color-mix(in srgb, var(--color-accent) 55%, transparent)';
+                fill = 'color-mix(in srgb, var(--primary) 55%, transparent)';
               }
             } else {
-              fill = 'var(--color-border)';
+              fill = 'var(--muted)';
             }
 
             return (
@@ -183,9 +165,12 @@ export function ChinaMap({
                 key={feature.properties.adcode}
                 d={featureToPath(feature, SVG_W, SVG_H)}
                 fill={fill}
-                stroke="var(--color-bg)"
+                stroke="var(--background)"
                 strokeWidth="0.5"
-                className={`transition-all duration-150 ${visited ? 'cursor-pointer' : 'cursor-default'}`}
+                className={cn(
+                  'transition-all duration-150',
+                  visited ? 'cursor-pointer' : 'cursor-default'
+                )}
                 onMouseEnter={() => setHoveredProvince(name)}
                 onMouseLeave={() => setHoveredProvince(null)}
                 onClick={() => handleClick(name)}
@@ -196,25 +181,25 @@ export function ChinaMap({
       </div>
 
       {/* Tooltip */}
-      <div className="mt-1.5 h-4 text-xs text-[var(--color-muted)]">
+      <div className="mt-1.5 h-4 text-xs text-muted-foreground tabular-nums">
         {displayProvince && (
           <>
-            <span className="font-medium text-[var(--color-text)]">
+            <span className="font-medium text-foreground">
               {displayProvince}
             </span>
             {displayCount > 0 && (
-              <span className="ml-1.5">
+              <span className="ml-1.5 font-mono">
                 {displayCount} {locale === 'zh' ? '次' : 'activities'}
               </span>
             )}
             {selectedProvince === displayProvince && !hoveredProvince && (
-              <span className="ml-1.5 text-[var(--color-accent)]">
+              <span className="ml-1.5 text-primary">
                 {locale === 'zh' ? '（已筛选）' : '(filtered)'}
               </span>
             )}
           </>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

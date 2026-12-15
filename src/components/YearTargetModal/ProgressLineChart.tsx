@@ -10,7 +10,7 @@ import {
 } from 'recharts';
 import type { Activity } from '@/types';
 import { DIST_UNIT, M_TO_DIST, isRunActivity } from '@/utils/yearTargetUtils';
-import styles from './style.module.css';
+import { cn } from '@/lib/utils';
 
 interface ProgressLineChartProps {
   year: number;
@@ -46,33 +46,36 @@ const CustomChartTooltip = ({ active, payload }: CustomTooltipProps) => {
   const diff = actual !== null ? Number((actual - expected).toFixed(1)) : null;
 
   return (
-    <div className={styles.chartTooltip}>
-      <div className={styles.chartTooltipDate}>{data.date}</div>
-      <div className={styles.chartTooltipRow}>
-        <span className={styles.chartTooltipDotActual} />
-        <span className={styles.chartTooltipLabel}>实际累计:</span>
-        <span className={styles.chartTooltipValActual}>
+    <div className="pointer-events-none min-w-[170px] rounded-lg border border-border bg-popover/95 px-3.5 py-2.5 text-xs text-popover-foreground shadow-lg backdrop-blur-md">
+      <div className="mb-1.5 border-b border-border pb-1 font-mono text-xs font-bold text-primary tabular-nums">
+        {data.date}
+      </div>
+      <div className="my-1 flex items-center justify-between gap-3">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+        <span className="mr-auto text-muted-foreground">实际累计:</span>
+        <span className="font-mono font-bold text-primary tabular-nums">
           {actual !== null ? `${actual.toFixed(1)} ${DIST_UNIT}` : '未到该日期'}
         </span>
       </div>
-      <div className={styles.chartTooltipRow}>
-        <span className={styles.chartTooltipDotExpected} />
-        <span className={styles.chartTooltipLabel}>基准目标:</span>
-        <span className={styles.chartTooltipValExpected}>
+      <div className="my-1 flex items-center justify-between gap-3">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/60" />
+        <span className="mr-auto text-muted-foreground">基准目标:</span>
+        <span className="font-mono font-semibold text-foreground tabular-nums">
           {expected.toFixed(1)} {DIST_UNIT}
         </span>
       </div>
       {diff !== null && (
-        <div className={styles.chartTooltipDiff}>
-          {diff >= 0 ? (
-            <span className="font-semibold text-emerald-500">
-              超前进度 +{diff} {DIST_UNIT}
-            </span>
-          ) : (
-            <span className="font-semibold text-neutral-400">
-              落后进度 {diff} {DIST_UNIT}
-            </span>
-          )}
+        <div className="mt-1.5 border-t border-dashed border-border pt-1.5 text-right font-mono text-[11px] tabular-nums">
+          <span
+            className={cn(
+              'font-semibold',
+              diff >= 0
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-muted-foreground'
+            )}
+          >
+            {diff >= 0 ? `超前进度 +${diff}` : `落后进度 ${diff}`} {DIST_UNIT}
+          </span>
         </div>
       )}
     </div>
@@ -84,7 +87,6 @@ function ProgressLineChart({
   targetDistance,
   activities,
 }: ProgressLineChartProps) {
-  // 检测是否为移动端/窄屏（< 640px）
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(max-width: 640px)').matches
@@ -141,7 +143,6 @@ function ProgressLineChart({
     const tMap: Record<number, string> = {};
     let accDays = 0;
     for (let m = 0; m < 12; m++) {
-      // 锚定在当月15日（月中），使月份文字居中对齐该月份区间
       const dayNum = accDays + 15;
       if (!isMobile || mobileMonthIndices.has(m)) {
         ticks.push(dayNum);
@@ -219,24 +220,24 @@ function ProgressLineChart({
   return (
     <div className="w-full">
       {/* Chart Legend Header */}
-      <div className="mb-2.5 flex items-center justify-between text-xs text-[var(--color-text)] opacity-85 sm:text-sm">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1">
-            <span className="inline-block h-[2px] w-3 bg-[var(--color-text)] opacity-50 [border-top:1px_dashed_currentColor]" />
+      <div className="mb-2.5 flex items-center justify-between text-xs text-muted-foreground sm:text-sm">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="inline-block h-[2px] w-3 border-t border-dashed border-muted-foreground" />
             <span>参照线（理论进度）</span>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="inline-block h-[2.5px] w-3 rounded-full bg-[var(--color-accent)]" />
-            <span className="font-semibold text-[var(--color-accent)]">
+          <div className="flex items-center gap-1.5">
+            <span className="inline-block h-[2.5px] w-3 rounded-full bg-primary" />
+            <span className="font-semibold text-primary">
               实际线（累计跑量）
             </span>
           </div>
         </div>
-        <span className="text-xs opacity-60">单位: {DIST_UNIT}</span>
+        <span className="text-xs">单位: {DIST_UNIT}</span>
       </div>
 
       {/* Recharts Container */}
-      <div className={`h-[230px] w-full min-w-0 ${styles.chartFadeIn}`}>
+      <div className="h-[230px] w-full min-w-0 animate-in fade-in-0 duration-200">
         <ResponsiveContainer
           width="100%"
           height="100%"
@@ -249,8 +250,7 @@ function ProgressLineChart({
           >
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="var(--color-border)"
-              opacity={0.35}
+              stroke="var(--border)"
               vertical={false}
             />
             <XAxis
@@ -258,24 +258,22 @@ function ProgressLineChart({
               ticks={monthTicks}
               interval={0}
               tickFormatter={(val: number) => tickMap[val] || ''}
-              stroke="var(--color-text)"
+              stroke="var(--muted-foreground)"
               tick={{
-                fill: 'var(--color-text)',
-                fontSize: 13,
-                opacity: 0.85,
+                fill: 'var(--muted-foreground)',
+                fontSize: 12,
               }}
               tickLine={false}
-              axisLine={{ stroke: 'var(--color-border)', opacity: 0.4 }}
+              axisLine={{ stroke: 'var(--border)' }}
             />
             <YAxis
-              width={34}
+              width={36}
               tickMargin={2}
               domain={[0, yDomainMax]}
-              stroke="var(--color-text)"
+              stroke="var(--muted-foreground)"
               tick={{
-                fill: 'var(--color-text)',
-                fontSize: 13,
-                opacity: 0.85,
+                fill: 'var(--muted-foreground)',
+                fontSize: 12,
               }}
               tickLine={false}
               axisLine={false}
@@ -286,18 +284,17 @@ function ProgressLineChart({
             <Tooltip
               content={<CustomChartTooltip />}
               cursor={{
-                stroke: 'var(--color-accent)',
+                stroke: 'var(--primary)',
                 strokeWidth: 1,
                 strokeDasharray: '2 2',
                 opacity: 0.5,
               }}
             />
-            {/* Reference Target Pace Line (Dashed) — fixed, no animation */}
             <Line
               type="linear"
               dataKey="expected"
               name="参照线"
-              stroke="var(--color-text)"
+              stroke="var(--muted-foreground)"
               strokeDasharray="4 4"
               strokeWidth={1.5}
               opacity={0.55}
@@ -306,19 +303,18 @@ function ProgressLineChart({
               isAnimationActive={false}
               isUpdateAnimationActive={false}
             />
-            {/* Actual Cumulative Distance Line (Solid Brand Color) */}
             <Line
               type="monotone"
               dataKey="actual"
               name="实际线"
-              stroke="var(--color-accent)"
+              stroke="var(--primary)"
               strokeWidth={2.25}
               dot={false}
               connectNulls={false}
               activeDot={{
                 r: 4.5,
-                fill: 'var(--color-accent)',
-                stroke: 'var(--color-card)',
+                fill: 'var(--primary)',
+                stroke: 'var(--card)',
                 strokeWidth: 2,
               }}
               isAnimationActive={true}

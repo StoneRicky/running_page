@@ -2,8 +2,11 @@ import { useEffect, useRef } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import * as polyline from '@mapbox/polyline';
+import { ArrowLeft } from 'lucide-react';
 import type { Activity } from '@/types';
 import { MAPBOX_TOKEN } from '@/config';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 interface RouteMapProps {
   activities: Activity[];
@@ -21,22 +24,19 @@ export function RouteMap({
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
 
-  const style =
-    dark !== false
-      ? 'mapbox://styles/mapbox/dark-v11'
-      : 'mapbox://styles/mapbox/light-v11';
+  const isDark = dark !== false;
+  const style = isDark
+    ? 'mapbox://styles/mapbox/dark-v11'
+    : 'mapbox://styles/mapbox/light-v11';
 
-  // Declared before the effects that reference it (react-hooks/immutability).
   function updateRoutes() {
     if (!map.current) return;
 
-    // Remove existing source/layer
     if (map.current.getLayer('routes')) map.current.removeLayer('routes');
     if (map.current.getSource('routes')) map.current.removeSource('routes');
     if (map.current.getLayer('selected')) map.current.removeLayer('selected');
     if (map.current.getSource('selected')) map.current.removeSource('selected');
 
-    // If a single activity is selected, show only that route highlighted
     if (selectedActivity?.summary_polyline) {
       const coords = polyline
         .decode(selectedActivity.summary_polyline)
@@ -56,7 +56,7 @@ export function RouteMap({
         type: 'line',
         source: 'selected',
         paint: {
-          'line-color': selectedActivity.type === 'Run' ? '#f97316' : '#3b82f6',
+          'line-color': isDark ? '#60a5fa' : '#2563eb',
           'line-width': 3,
           'line-opacity': 0.9,
         },
@@ -68,7 +68,6 @@ export function RouteMap({
       return;
     }
 
-    // Otherwise show all routes
     const features = activities
       .filter((a) => a.summary_polyline)
       .map((a) => {
@@ -100,25 +99,14 @@ export function RouteMap({
       type: 'line',
       source: 'routes',
       paint: {
-        'line-color': [
-          'match',
-          ['get', 'type'],
-          'Run',
-          '#f97316',
-          'Ride',
-          '#3b82f6',
-          '#a855f7',
-        ],
+        'line-color': isDark ? '#3b82f6' : '#2563eb',
         'line-width': 1.5,
-        'line-opacity': 0.6,
+        'line-opacity': 0.65,
       },
     });
 
-    // Fit bounds to majority of routes (ignore outliers)
-    // Use median-based approach: find the region where most routes are
     const allCoords: [number, number][] = [];
     for (const f of features) {
-      // Use first coord of each route as representative point
       if (f.geometry.coordinates.length > 0) {
         allCoords.push(f.geometry.coordinates[0] as [number, number]);
       }
@@ -126,7 +114,6 @@ export function RouteMap({
 
     if (allCoords.length === 0) return;
 
-    // Sort by lng and lat, take the middle 80% to exclude outliers
     const trimPct = 0.1;
     const trimCount = Math.floor(allCoords.length * trimPct);
 
@@ -179,29 +166,20 @@ export function RouteMap({
   }, [activities, selectedActivity]);
 
   return (
-    <div className="relative h-[280px] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]">
+    <Card className="relative h-[280px] gap-0 overflow-hidden p-0">
       {selectedActivity && (
-        <button
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
           onClick={onClearSelection}
-          className="absolute top-3 left-3 z-10 flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-1.5 text-xs font-medium shadow-md transition-colors hover:bg-[var(--color-bg)]"
+          className="absolute top-3 left-3 z-10 h-8 gap-1.5 shadow-md"
         >
-          <svg
-            className="h-3.5 w-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            />
-          </svg>
+          <ArrowLeft className="size-3.5" />
           Overview
-        </button>
+        </Button>
       )}
       <div ref={mapContainer} className="h-full w-full" />
-    </div>
+    </Card>
   );
 }

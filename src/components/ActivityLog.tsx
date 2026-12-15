@@ -1,7 +1,25 @@
 import { useState, useEffect } from 'react';
+import {
+  Activity as ActivityIcon,
+  ChevronLeft,
+  ChevronRight,
+  Footprints,
+} from 'lucide-react';
 import type { Activity, SportFilter } from '@/types';
 import { formatDuration, formatPace } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 interface ActivityLogProps {
   activities: Activity[];
@@ -17,13 +35,6 @@ const PAGE_SIZE = 16;
 
 type DistanceFilter = 'all' | '10' | '20' | '40';
 
-function typeIcon(type: string): string {
-  const icons: Record<string, string> = {
-    Run: '🏃',
-  };
-  return icons[type] ?? '📌';
-}
-
 export function ActivityLog({
   activities,
   years,
@@ -31,7 +42,6 @@ export function ActivityLog({
   setYear,
   selectedActivity,
   onSelectActivity,
-  filter = 'all',
 }: ActivityLogProps) {
   const { t } = useLocale();
   const [page, setPage] = useState(0);
@@ -66,52 +76,56 @@ export function ActivityLog({
         setDistFilter('all');
       }
     }
-    // `sorted` is in deps so the page refreshes when the list changes (year/filter switch)
-    // even if the selected run_id stays the same — avoids stale closure. M6 fix.
   }, [selectedActivity?.run_id, sorted]);
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
   const pageData = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6">
+    <Card className="gap-0 p-6">
       {/* Header */}
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-bold">{t('activityLog')}</h2>
-        <span className="text-sm text-[var(--color-muted)]">
-          {t('showing')} {page * PAGE_SIZE + 1}-
+        <span className="font-mono text-sm text-muted-foreground tabular-nums">
+          {t('showing')} {sorted.length === 0 ? 0 : page * PAGE_SIZE + 1}-
           {Math.min((page + 1) * PAGE_SIZE, sorted.length)} {t('of')}{' '}
           {sorted.length}
         </span>
       </div>
 
       {/* Year tabs */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <button
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        <Button
+          type="button"
+          variant={year === null ? 'default' : 'secondary'}
+          size="sm"
           onClick={() => {
             setYear(null);
             setPage(0);
           }}
-          className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${year === null ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+          className="h-7 rounded-full px-3 text-xs"
         >
           All
-        </button>
+        </Button>
         {years.map((y) => (
-          <button
+          <Button
             key={y}
+            type="button"
+            variant={year === y ? 'default' : 'secondary'}
+            size="sm"
             onClick={() => {
               setYear(y);
               setPage(0);
             }}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${year === y ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+            className="h-7 rounded-full px-3 font-mono text-xs tabular-nums"
           >
             {y}
-          </button>
+          </Button>
         ))}
       </div>
 
       {/* Distance filter */}
-      <div className="mb-5 flex items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-1.5">
         {(
           [
             ['all', t('all')],
@@ -120,98 +134,116 @@ export function ActivityLog({
             ['40', '40km+'],
           ] as [DistanceFilter, string][]
         ).map(([val, label]) => (
-          <button
+          <Button
             key={val}
+            type="button"
+            variant={distFilter === val ? 'default' : 'outline'}
+            size="sm"
             onClick={() => {
               setDistFilter(val);
               setPage(0);
             }}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${distFilter === val ? 'bg-[var(--color-accent)] text-white' : 'bg-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+            className="h-7 rounded-full px-3 text-xs"
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-[var(--color-border)] text-left text-[var(--color-muted)]">
-              <th className="pb-3 font-medium">{t('date')}</th>
-              <th className="pb-3 font-medium">{t('type')}</th>
-              <th className="pb-3 font-medium">{t('name')}</th>
-              <th className="pb-3 font-medium">{t('distance')}</th>
-              <th className="pb-3 font-medium">{t('duration')}</th>
-              <th className="pb-3 font-medium">{t('pace')}</th>
-              <th className="pb-3 font-medium">{t('hr')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pageData.map((a) => (
-              <tr
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="text-muted-foreground">{t('date')}</TableHead>
+            <TableHead className="text-muted-foreground">{t('type')}</TableHead>
+            <TableHead className="text-muted-foreground">{t('name')}</TableHead>
+            <TableHead className="text-muted-foreground">
+              {t('distance')}
+            </TableHead>
+            <TableHead className="text-muted-foreground">
+              {t('duration')}
+            </TableHead>
+            <TableHead className="text-muted-foreground">{t('pace')}</TableHead>
+            <TableHead className="text-muted-foreground">{t('hr')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {pageData.map((a) => {
+            const isSelected = selectedActivity?.run_id === a.run_id;
+            return (
+              <TableRow
                 key={a.run_id}
-                onClick={() =>
-                  onSelectActivity?.(
-                    selectedActivity?.run_id === a.run_id ? null : a
-                  )
-                }
-                className={`cursor-pointer border-b border-[var(--color-border)]/30 transition-colors ${
-                  selectedActivity?.run_id === a.run_id
-                    ? 'border-l-2 border-l-[var(--color-accent)] bg-[var(--color-accent)]/10'
-                    : 'hover:bg-[var(--color-bg)]'
-                }`}
+                onClick={() => onSelectActivity?.(isSelected ? null : a)}
+                className={cn(
+                  'cursor-pointer',
+                  isSelected &&
+                    'border-l-2 border-l-primary bg-primary/10 hover:bg-primary/15'
+                )}
               >
-                <td className="py-3 text-[var(--color-muted)]">
+                <TableCell className="py-3 font-mono text-xs text-muted-foreground tabular-nums">
                   {a.start_date_local.slice(0, 16).replace('T', ' ')}
-                </td>
-                <td className="py-3">
-                  <span className="text-[var(--color-muted)]">
-                    {typeIcon(a.type)} {a.type}
-                  </span>
-                </td>
-                <td className="py-3">{a.name || t('run')}</td>
-                <td className="py-3 font-mono font-medium">
+                </TableCell>
+                <TableCell className="py-3">
+                  <Badge variant="secondary" className="gap-1 font-normal">
+                    {a.type === 'Run' ? (
+                      <Footprints className="size-3 text-primary" />
+                    ) : (
+                      <ActivityIcon className="size-3 text-muted-foreground" />
+                    )}
+                    {a.type}
+                  </Badge>
+                </TableCell>
+                <TableCell className="py-3 font-medium">
+                  {a.name || t('run')}
+                </TableCell>
+                <TableCell className="py-3 font-mono font-medium tabular-nums">
                   {(a.distance / 1000).toFixed(1)}
-                  <span className="ml-1 text-xs font-normal text-[var(--color-muted)]">
+                  <span className="ml-1 text-xs font-normal text-muted-foreground">
                     km
                   </span>
-                </td>
-                <td className="py-3 text-[var(--color-muted)]">
+                </TableCell>
+                <TableCell className="py-3 font-mono text-muted-foreground tabular-nums">
                   {formatDuration(a.moving_time)}
-                </td>
-                <td className="py-3 text-[var(--color-muted)]">
+                </TableCell>
+                <TableCell className="py-3 font-mono text-muted-foreground tabular-nums">
                   {formatPace(a.average_speed)}
-                </td>
-                <td className="py-3 text-[var(--color-muted)]">
+                </TableCell>
+                <TableCell className="py-3 font-mono text-muted-foreground tabular-nums">
                   {a.average_heartrate ? Math.round(a.average_heartrate) : '--'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       {/* Pagination */}
-      <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-4">
-        <button
+      <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
           onClick={() => setPage((p) => Math.max(0, p - 1))}
           disabled={page === 0}
-          className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] disabled:opacity-30"
+          aria-label="Previous page"
         >
-          ←
-        </button>
-        <span className="text-sm text-[var(--color-muted)]">
-          {t('page')} {page + 1} {t('pageOf')} {totalPages} {t('pages')}
+          <ChevronLeft className="size-4" />
+        </Button>
+        <span className="font-mono text-sm text-muted-foreground tabular-nums">
+          {t('page')} {totalPages === 0 ? 0 : page + 1} {t('pageOf')}{' '}
+          {totalPages} {t('pages')}
         </span>
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
           onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
           disabled={page >= totalPages - 1}
-          className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] disabled:opacity-30"
+          aria-label="Next page"
         >
-          →
-        </button>
+          <ChevronRight className="size-4" />
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }
