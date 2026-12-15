@@ -81,8 +81,7 @@ function TrackThumb({
     <div
       className={cn(
         'group relative cursor-pointer rounded transition-all',
-        selected &&
-          'ring-2 ring-primary ring-offset-1 ring-offset-background'
+        selected && 'ring-primary ring-offset-background ring-2 ring-offset-1'
       )}
       onClick={onClick}
       title={`${activity.name} — ${(activity.distance / 1000).toFixed(1)} km`}
@@ -402,7 +401,7 @@ export function TracksPage({
           variant="ghost"
           size="sm"
           onClick={onBack}
-          className="gap-1.5 text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground gap-1.5"
         >
           <ArrowLeft className="size-4" />
           {locale === 'zh' ? '返回' : 'Back'}
@@ -417,31 +416,31 @@ export function TracksPage({
         <div className="flex flex-col gap-4">
           {/* Stats card */}
           <Card className="gap-0 p-4">
-            <p className="mb-3 font-mono text-[10px] tracking-wider text-muted-foreground uppercase tabular-nums">
+            <p className="text-muted-foreground mb-3 font-mono text-[10px] tracking-wider uppercase tabular-nums">
               {selectedYear ?? (locale === 'zh' ? '全部' : 'Total')}
             </p>
             <div className="space-y-3">
               <div>
-                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
+                <p className="text-muted-foreground text-[10px] tracking-wider uppercase">
                   {locale === 'zh' ? '活动' : 'Activities'}
                 </p>
-                <p className="font-mono text-2xl font-bold text-primary tabular-nums">
+                <p className="text-primary font-mono text-2xl font-bold tabular-nums">
                   {base.length}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
+                <p className="text-muted-foreground text-[10px] tracking-wider uppercase">
                   {locale === 'zh' ? '距离' : 'Distance'}
                 </p>
                 <p className="font-mono text-2xl font-bold tabular-nums">
                   {formatDistance(totalDist)}{' '}
-                  <span className="text-sm font-normal text-muted-foreground">
+                  <span className="text-muted-foreground text-sm font-normal">
                     km
                   </span>
                 </p>
               </div>
               <div>
-                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
+                <p className="text-muted-foreground text-[10px] tracking-wider uppercase">
                   {locale === 'zh' ? '时间' : 'Time'}
                 </p>
                 <p className="font-mono text-lg font-bold tabular-nums">
@@ -451,7 +450,7 @@ export function TracksPage({
               </div>
               {avgPace > 0 && (
                 <div>
-                  <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
+                  <p className="text-muted-foreground text-[10px] tracking-wider uppercase">
                     {locale === 'zh' ? '均配速' : 'Avg Pace'}
                   </p>
                   <p className="font-mono text-lg font-bold tabular-nums">
@@ -466,7 +465,7 @@ export function TracksPage({
           {selectedActivity && (
             <Card className="gap-0 px-4 py-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
+                <p className="text-muted-foreground text-[10px] tracking-wider uppercase">
                   {locale === 'zh' ? '已选记录' : 'Selected'}
                 </p>
                 <Button
@@ -474,7 +473,7 @@ export function TracksPage({
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => setSelectedActivity(null)}
-                  className="size-6 text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground size-6"
                   aria-label="Close selection"
                 >
                   <X className="size-3.5" />
@@ -483,7 +482,7 @@ export function TracksPage({
               <p className="mb-0.5 truncate text-xs font-semibold">
                 {selectedActivity.name}
               </p>
-              <p className="mb-2 text-[10px] text-muted-foreground tabular-nums">
+              <p className="text-muted-foreground mb-2 text-[10px] tabular-nums">
                 {new Date(selectedActivity.start_date_local).toLocaleDateString(
                   locale === 'zh' ? 'zh-CN' : 'en-US',
                   { year: 'numeric', month: 'short', day: 'numeric' }
@@ -495,18 +494,18 @@ export function TracksPage({
               </p>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
+                  <p className="text-muted-foreground text-[9px] tracking-wider uppercase">
                     {locale === 'zh' ? '距离' : 'Distance'}
                   </p>
                   <p className="font-mono text-base leading-tight font-bold tabular-nums">
                     {(selectedActivity.distance / 1000).toFixed(2)}{' '}
-                    <span className="text-[10px] font-normal text-muted-foreground">
+                    <span className="text-muted-foreground text-[10px] font-normal">
                       km
                     </span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
+                  <p className="text-muted-foreground text-[9px] tracking-wider uppercase">
                     {locale === 'zh' ? '时间' : 'Time'}
                   </p>
                   <p className="font-mono text-base leading-tight font-bold tabular-nums">
@@ -518,12 +517,12 @@ export function TracksPage({
                 </div>
                 {selectedActivity.average_speed > 0 && (
                   <div>
-                    <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
+                    <p className="text-muted-foreground text-[9px] tracking-wider uppercase">
                       {locale === 'zh' ? '配速' : 'Pace'}
                     </p>
                     <p className="font-mono text-base leading-tight font-bold tabular-nums">
                       {formatPace(selectedActivity.average_speed)}{' '}
-                      <span className="text-[10px] font-normal text-muted-foreground">
+                      <span className="text-muted-foreground text-[10px] font-normal">
                         /km
                       </span>
                     </p>
@@ -532,12 +531,12 @@ export function TracksPage({
                 {selectedActivity.elevation_gain != null &&
                   selectedActivity.elevation_gain > 0 && (
                     <div>
-                      <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
+                      <p className="text-muted-foreground text-[9px] tracking-wider uppercase">
                         {locale === 'zh' ? '爬升' : 'Elev'}
                       </p>
                       <p className="font-mono text-base leading-tight font-bold tabular-nums">
                         {Math.round(selectedActivity.elevation_gain)}{' '}
-                        <span className="text-[10px] font-normal text-muted-foreground">
+                        <span className="text-muted-foreground text-[10px] font-normal">
                           m
                         </span>
                       </p>
@@ -546,12 +545,12 @@ export function TracksPage({
                 {selectedActivity.average_heartrate != null &&
                   selectedActivity.average_heartrate > 0 && (
                     <div>
-                      <p className="text-[9px] tracking-wider text-muted-foreground uppercase">
+                      <p className="text-muted-foreground text-[9px] tracking-wider uppercase">
                         {locale === 'zh' ? '心率' : 'HR'}
                       </p>
                       <p className="font-mono text-base leading-tight font-bold tabular-nums">
                         {Math.round(selectedActivity.average_heartrate)}{' '}
-                        <span className="text-[10px] font-normal text-muted-foreground">
+                        <span className="text-muted-foreground text-[10px] font-normal">
                           bpm
                         </span>
                       </p>
@@ -575,7 +574,7 @@ export function TracksPage({
         <div className="min-w-0">
           <Card ref={captureRef} className="gap-0 p-4">
             {/* Year pills + sport filter */}
-            <div className="mb-4 flex flex-wrap items-center gap-1.5 border-b border-border pb-3">
+            <div className="border-border mb-4 flex flex-wrap items-center gap-1.5 border-b pb-3">
               {totalYearPages > 1 && (
                 <Button
                   type="button"
@@ -655,7 +654,7 @@ export function TracksPage({
                       {label}
                     </Button>
                   ))}
-                <span className="mx-1 h-3.5 w-px bg-border" />
+                <span className="bg-border mx-1 h-3.5 w-px" />
                 <Button
                   type="button"
                   variant="ghost"
@@ -716,13 +715,13 @@ export function TracksPage({
                 {Array.from({ length: 40 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-[80px] w-[80px] animate-pulse rounded bg-muted"
+                    className="bg-muted h-[80px] w-[80px] animate-pulse rounded"
                     style={{ animationDelay: `${i * 20}ms` }}
                   />
                 ))}
               </div>
             ) : clusteredTracks.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
+              <p className="text-muted-foreground py-8 text-center text-sm">
                 {locale === 'zh' ? '暂无轨迹数据' : 'No tracks found'}
               </p>
             ) : (
@@ -743,7 +742,7 @@ export function TracksPage({
                         onClick={() => handleSelectTrack(a)}
                       />
                       {count > 1 && (
-                        <span className="pointer-events-none absolute right-1 bottom-1 rounded bg-background/85 px-1 py-0.5 font-mono text-[9px] leading-none font-bold text-muted-foreground tabular-nums">
+                        <span className="bg-background/85 text-muted-foreground pointer-events-none absolute right-1 bottom-1 rounded px-1 py-0.5 font-mono text-[9px] leading-none font-bold tabular-nums">
                           ×{count}
                         </span>
                       )}
@@ -754,7 +753,7 @@ export function TracksPage({
 
             {/* Legend + sort */}
             {!clustering && clusteredTracks.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
+              <div className="border-border text-muted-foreground mt-4 flex flex-wrap items-center gap-4 border-t pt-3 text-xs">
                 {(sportFilter === null || sportFilter === 'Run') && (
                   <>
                     <span className="flex items-center gap-1.5">
@@ -772,14 +771,14 @@ export function TracksPage({
                     {clusteredTracks.length}{' '}
                     {locale === 'zh' ? '条路线' : 'routes'}
                   </span>
-                  <span className="mx-1.5 text-border">·</span>
+                  <span className="text-border mx-1.5">·</span>
                   <button
                     type="button"
                     onClick={() => setSortBy('date')}
                     className={cn(
                       'cursor-pointer transition-colors',
                       sortBy === 'date'
-                        ? 'font-semibold text-foreground'
+                        ? 'text-foreground font-semibold'
                         : 'hover:text-foreground'
                     )}
                   >
@@ -792,7 +791,7 @@ export function TracksPage({
                     className={cn(
                       'cursor-pointer transition-colors',
                       sortBy === 'distance'
-                        ? 'font-semibold text-foreground'
+                        ? 'text-foreground font-semibold'
                         : 'hover:text-foreground'
                     )}
                   >

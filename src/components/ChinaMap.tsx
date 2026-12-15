@@ -107,21 +107,21 @@ export function ChinaMap({
         <h2 className="text-base font-semibold">
           {locale === 'zh' ? '足迹地图' : 'Footprint Map'}
         </h2>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="text-muted-foreground flex items-center gap-2 text-xs">
           {selectedProvince ? (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => onSelectProvince?.(null)}
-              className="h-7 gap-1 px-2 text-xs text-primary hover:text-primary"
+              className="text-primary hover:text-primary h-7 gap-1 px-2 text-xs"
             >
               <X className="size-3" />
               {locale === 'zh' ? '清除筛选' : 'Clear'}
             </Button>
           ) : (
             <span className="font-mono tabular-nums">
-              <span className="font-bold text-primary">{visitedCount}</span> /{' '}
+              <span className="text-primary font-bold">{visitedCount}</span> /{' '}
               {features.length || 35} {locale === 'zh' ? '省份' : 'provinces'}
             </span>
           )}
@@ -181,10 +181,10 @@ export function ChinaMap({
       </div>
 
       {/* Tooltip */}
-      <div className="mt-1.5 h-4 text-xs text-muted-foreground tabular-nums">
+      <div className="text-muted-foreground mt-1.5 h-4 text-xs tabular-nums">
         {displayProvince && (
           <>
-            <span className="font-medium text-foreground">
+            <span className="text-foreground font-medium">
               {displayProvince}
             </span>
             {displayCount > 0 && (
@@ -193,7 +193,7 @@ export function ChinaMap({
               </span>
             )}
             {selectedProvince === displayProvince && !hoveredProvince && (
-              <span className="ml-1.5 text-primary">
+              <span className="text-primary ml-1.5">
                 {locale === 'zh' ? '（已筛选）' : '(filtered)'}
               </span>
             )}

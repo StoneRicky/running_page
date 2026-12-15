@@ -37,8 +37,8 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
-          <p className="text-base font-medium text-foreground">
+        <div className="bg-background text-muted-foreground flex min-h-screen flex-col items-center justify-center gap-3">
+          <p className="text-foreground text-base font-medium">
             Failed to load activities
           </p>
           <p className="text-xs">{this.state.message}</p>

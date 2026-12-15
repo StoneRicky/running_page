@@ -46,26 +46,26 @@ const CustomChartTooltip = ({ active, payload }: CustomTooltipProps) => {
   const diff = actual !== null ? Number((actual - expected).toFixed(1)) : null;
 
   return (
-    <div className="pointer-events-none min-w-[170px] rounded-lg border border-border bg-popover/95 px-3.5 py-2.5 text-xs text-popover-foreground shadow-lg backdrop-blur-md">
-      <div className="mb-1.5 border-b border-border pb-1 font-mono text-xs font-bold text-primary tabular-nums">
+    <div className="border-border bg-popover/95 text-popover-foreground pointer-events-none min-w-[170px] rounded-lg border px-3.5 py-2.5 text-xs shadow-lg backdrop-blur-md">
+      <div className="border-border text-primary mb-1.5 border-b pb-1 font-mono text-xs font-bold tabular-nums">
         {data.date}
       </div>
       <div className="my-1 flex items-center justify-between gap-3">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-        <span className="mr-auto text-muted-foreground">实际累计:</span>
-        <span className="font-mono font-bold text-primary tabular-nums">
+        <span className="bg-primary h-1.5 w-1.5 shrink-0 rounded-full" />
+        <span className="text-muted-foreground mr-auto">实际累计:</span>
+        <span className="text-primary font-mono font-bold tabular-nums">
           {actual !== null ? `${actual.toFixed(1)} ${DIST_UNIT}` : '未到该日期'}
         </span>
       </div>
       <div className="my-1 flex items-center justify-between gap-3">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/60" />
-        <span className="mr-auto text-muted-foreground">基准目标:</span>
-        <span className="font-mono font-semibold text-foreground tabular-nums">
+        <span className="bg-muted-foreground/60 h-1.5 w-1.5 shrink-0 rounded-full" />
+        <span className="text-muted-foreground mr-auto">基准目标:</span>
+        <span className="text-foreground font-mono font-semibold tabular-nums">
           {expected.toFixed(1)} {DIST_UNIT}
         </span>
       </div>
       {diff !== null && (
-        <div className="mt-1.5 border-t border-dashed border-border pt-1.5 text-right font-mono text-[11px] tabular-nums">
+        <div className="border-border mt-1.5 border-t border-dashed pt-1.5 text-right font-mono text-[11px] tabular-nums">
           <span
             className={cn(
               'font-semibold',
@@ -220,15 +220,15 @@ function ProgressLineChart({
   return (
     <div className="w-full">
       {/* Chart Legend Header */}
-      <div className="mb-2.5 flex items-center justify-between text-xs text-muted-foreground sm:text-sm">
+      <div className="text-muted-foreground mb-2.5 flex items-center justify-between text-xs sm:text-sm">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="inline-block h-[2px] w-3 border-t border-dashed border-muted-foreground" />
+            <span className="border-muted-foreground inline-block h-[2px] w-3 border-t border-dashed" />
             <span>参照线（理论进度）</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="inline-block h-[2.5px] w-3 rounded-full bg-primary" />
-            <span className="font-semibold text-primary">
+            <span className="bg-primary inline-block h-[2.5px] w-3 rounded-full" />
+            <span className="text-primary font-semibold">
               实际线（累计跑量）
             </span>
           </div>
@@ -237,7 +237,7 @@ function ProgressLineChart({
       </div>
 
       {/* Recharts Container */}
-      <div className="h-[230px] w-full min-w-0 animate-in fade-in-0 duration-200">
+      <div className="animate-in fade-in-0 h-[230px] w-full min-w-0 duration-200">
         <ResponsiveContainer
           width="100%"
           height="100%"

@@ -84,7 +84,7 @@ const YearTargetModal = ({
 
         {/* Header: Year Switcher + Status Badge */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pr-7">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-muted/50 p-1">
+          <div className="border-border bg-muted/50 inline-flex flex-wrap items-center gap-1 rounded-full border p-1">
             {availableYears.map((yr) => {
               const isSelected = yr === selectedYear;
               const isCurr = yr === currentActualYear;
@@ -146,25 +146,25 @@ const YearTargetModal = ({
         </div>
 
         {/* Progress & Chart Section */}
-        <Card className="gap-0 bg-muted/30 p-4">
+        <Card className="bg-muted/30 gap-0 p-4">
           <div className="mb-3 flex items-center justify-between gap-2 text-xs sm:text-sm">
             <div className="flex items-center gap-2">
               <div>
-                <span className="font-semibold text-primary">已完成: </span>
-                <span className="font-mono font-bold text-foreground tabular-nums">
+                <span className="text-primary font-semibold">已完成: </span>
+                <span className="text-foreground font-mono font-bold tabular-nums">
                   {formatNumber(stats.completedDistance, 2)} {DIST_UNIT}
                 </span>
               </div>
               <Badge
                 variant="secondary"
-                className="bg-primary/12 font-mono text-xs font-bold text-primary tabular-nums"
+                className="bg-primary/12 text-primary font-mono text-xs font-bold tabular-nums"
               >
                 {stats.progressRate.toFixed(1)}%
               </Badge>
             </div>
             <div>
-              <span className="font-semibold text-primary">目标: </span>
-              <span className="font-mono font-bold text-foreground tabular-nums">
+              <span className="text-primary font-semibold">目标: </span>
+              <span className="text-foreground font-mono font-bold tabular-nums">
                 {formatNumber(stats.targetDistance, 0)} {DIST_UNIT}
               </span>
             </div>
@@ -175,8 +175,8 @@ const YearTargetModal = ({
             onValueChange={(v) => setViewMode(v as 'bar' | 'chart')}
             className="gap-3"
           >
-            <div className="flex items-center justify-between border-t border-border pt-2.5">
-              <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+            <div className="border-border flex items-center justify-between border-t pt-2.5">
+              <span className="text-muted-foreground text-xs font-medium sm:text-sm">
                 {viewMode === 'bar' ? '进度刻度视图' : '年度趋势对比'}
               </span>
               <TabsList className="h-8">
@@ -195,7 +195,7 @@ const YearTargetModal = ({
               <div className="relative my-2">
                 <Progress
                   value={Math.min(100, stats.progressRate)}
-                  className="h-2.5 bg-muted"
+                  className="bg-muted h-2.5"
                   indicatorClassName={
                     stats.isCompleted ? 'bg-emerald-500' : 'bg-primary'
                   }
@@ -207,17 +207,17 @@ const YearTargetModal = ({
                       left: `${Math.min(100, Math.max(0, stats.timeProgressRate))}%`,
                     }}
                   >
-                    <div className="h-full w-[2px] bg-foreground/80 shadow-xs" />
+                    <div className="bg-foreground/80 h-full w-[2px] shadow-xs" />
                   </div>
                 )}
               </div>
 
-              <div className="mt-2.5 flex min-h-[22px] flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground sm:text-sm">
+              <div className="text-muted-foreground mt-2.5 flex min-h-[22px] flex-wrap items-center justify-between gap-1 text-xs sm:text-sm">
                 {stats.isCurrentYear ? (
                   <div className="flex items-center gap-1.5">
                     <Clock className="size-3.5" />
                     <span>时间流逝:</span>
-                    <span className="font-mono font-bold text-primary tabular-nums">
+                    <span className="text-primary font-mono font-bold tabular-nums">
                       {stats.timeProgressRate.toFixed(1)}%
                     </span>
                     <span className="font-mono tabular-nums">
@@ -253,21 +253,21 @@ const YearTargetModal = ({
         {/* 4 Core Dimensions Matrix (2x2 Grid) */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {/* Card 1: Basic Distance */}
-          <Card className="gap-0 bg-muted/30 p-4 transition-colors hover:border-primary/40">
-            <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
+          <Card className="bg-muted/30 hover:border-primary/40 gap-0 p-4 transition-colors">
+            <div className="border-border mb-2.5 flex items-center justify-between border-b pb-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary/12 text-primary">
+                <span className="bg-primary/12 text-primary inline-flex size-6 items-center justify-center rounded-md">
                   <Footprints className="size-3.5" />
                 </span>
-                <span className="text-sm font-bold text-primary">跑量进度</span>
+                <span className="text-primary text-sm font-bold">跑量进度</span>
               </div>
-              <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <span className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
                 DISTANCE
               </span>
             </div>
             <div className="space-y-1.5 text-sm">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   {stats.isPastYear ? '当年累计跑量:' : '本年已跑里程:'}
                 </span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -275,7 +275,7 @@ const YearTargetModal = ({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   {stats.isCompleted
                     ? '超额完成里程:'
                     : stats.isPastYear
@@ -294,7 +294,7 @@ const YearTargetModal = ({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   累计跑步记录:
                 </span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -305,23 +305,23 @@ const YearTargetModal = ({
           </Card>
 
           {/* Card 2: Timeline Pacing */}
-          <Card className="gap-0 bg-muted/30 p-4 transition-colors hover:border-primary/40">
-            <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
+          <Card className="bg-muted/30 hover:border-primary/40 gap-0 p-4 transition-colors">
+            <div className="border-border mb-2.5 flex items-center justify-between border-b pb-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary/12 text-primary">
+                <span className="bg-primary/12 text-primary inline-flex size-6 items-center justify-center rounded-md">
                   <Calendar className="size-3.5" />
                 </span>
-                <span className="text-sm font-bold text-primary">
+                <span className="text-primary text-sm font-bold">
                   时间与节奏
                 </span>
               </div>
-              <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <span className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
                 TIMELINE
               </span>
             </div>
             <div className="space-y-1.5 text-sm">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   当前理论应跑:
                 </span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -329,7 +329,7 @@ const YearTargetModal = ({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   当前所处天数:
                 </span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -337,7 +337,7 @@ const YearTargetModal = ({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   全年剩余天数:
                 </span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -348,22 +348,22 @@ const YearTargetModal = ({
           </Card>
 
           {/* Card 3: Required Quota */}
-          <Card className="gap-0 bg-muted/30 p-4 transition-colors hover:border-primary/40">
-            <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
+          <Card className="bg-muted/30 hover:border-primary/40 gap-0 p-4 transition-colors">
+            <div className="border-border mb-2.5 flex items-center justify-between border-b pb-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary/12 text-primary">
+                <span className="bg-primary/12 text-primary inline-flex size-6 items-center justify-center rounded-md">
                   <Target className="size-3.5" />
                 </span>
-                <span className="text-sm font-bold text-primary">
+                <span className="text-primary text-sm font-bold">
                   达成所需配额
                 </span>
               </div>
-              <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <span className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
                 QUOTA
               </span>
             </div>
             {stats.isPastYear ? (
-              <div className="flex h-20 items-center justify-center text-center text-xs text-muted-foreground">
+              <div className="text-muted-foreground flex h-20 items-center justify-center text-center text-xs">
                 该年度已结束结算
               </div>
             ) : stats.isCompleted ? (
@@ -373,7 +373,7 @@ const YearTargetModal = ({
             ) : (
               <div className="space-y-1.5 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-muted-foreground">
+                  <span className="text-muted-foreground font-medium">
                     剩余每日需跑:
                   </span>
                   <span className="font-mono font-semibold tabular-nums">
@@ -381,7 +381,7 @@ const YearTargetModal = ({
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-muted-foreground">
+                  <span className="text-muted-foreground font-medium">
                     剩余每周需跑:
                   </span>
                   <span className="font-mono font-semibold tabular-nums">
@@ -389,7 +389,7 @@ const YearTargetModal = ({
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-muted-foreground">
+                  <span className="text-muted-foreground font-medium">
                     剩余每月需跑:
                   </span>
                   <span className="font-mono font-semibold tabular-nums">
@@ -401,23 +401,23 @@ const YearTargetModal = ({
           </Card>
 
           {/* Card 4: Actual Rate & Projection */}
-          <Card className="gap-0 bg-muted/30 p-4 transition-colors hover:border-primary/40">
-            <div className="mb-2.5 flex items-center justify-between border-b border-border pb-2">
+          <Card className="bg-muted/30 hover:border-primary/40 gap-0 p-4 transition-colors">
+            <div className="border-border mb-2.5 flex items-center justify-between border-b pb-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary/12 text-primary">
+                <span className="bg-primary/12 text-primary inline-flex size-6 items-center justify-center rounded-md">
                   <TrendingUp className="size-3.5" />
                 </span>
-                <span className="text-sm font-bold text-primary">
+                <span className="text-primary text-sm font-bold">
                   {stats.isPastYear ? '实际速率与结算' : '实际速率与预测'}
                 </span>
               </div>
-              <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <span className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
                 {stats.isPastYear ? 'SETTLED' : 'FORECAST'}
               </span>
             </div>
             <div className="space-y-1.5 text-sm">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   {stats.isPastYear ? '当年实际日均:' : '当前实际日均:'}
                 </span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -425,7 +425,7 @@ const YearTargetModal = ({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   {stats.isCompleted
                     ? '实际达标日期:'
                     : stats.isPastYear
@@ -441,7 +441,7 @@ const YearTargetModal = ({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-medium text-muted-foreground">
+                <span className="text-muted-foreground font-medium">
                   {stats.isPastYear ? '年度最终跑量:' : '全年预计总量:'}
                 </span>
                 <span className="font-mono font-semibold tabular-nums">

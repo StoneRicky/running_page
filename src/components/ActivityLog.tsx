@@ -86,7 +86,7 @@ export function ActivityLog({
       {/* Header */}
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-bold">{t('activityLog')}</h2>
-        <span className="font-mono text-sm text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground font-mono text-sm tabular-nums">
           {t('showing')} {sorted.length === 0 ? 0 : page * PAGE_SIZE + 1}-
           {Math.min((page + 1) * PAGE_SIZE, sorted.length)} {t('of')}{' '}
           {sorted.length}
@@ -177,18 +177,18 @@ export function ActivityLog({
                 className={cn(
                   'cursor-pointer',
                   isSelected &&
-                    'border-l-2 border-l-primary bg-primary/10 hover:bg-primary/15'
+                    'border-l-primary bg-primary/10 hover:bg-primary/15 border-l-2'
                 )}
               >
-                <TableCell className="py-3 font-mono text-xs text-muted-foreground tabular-nums">
+                <TableCell className="text-muted-foreground py-3 font-mono text-xs tabular-nums">
                   {a.start_date_local.slice(0, 16).replace('T', ' ')}
                 </TableCell>
                 <TableCell className="py-3">
                   <Badge variant="secondary" className="gap-1 font-normal">
                     {a.type === 'Run' ? (
-                      <Footprints className="size-3 text-primary" />
+                      <Footprints className="text-primary size-3" />
                     ) : (
-                      <ActivityIcon className="size-3 text-muted-foreground" />
+                      <ActivityIcon className="text-muted-foreground size-3" />
                     )}
                     {a.type}
                   </Badge>
@@ -198,17 +198,17 @@ export function ActivityLog({
                 </TableCell>
                 <TableCell className="py-3 font-mono font-medium tabular-nums">
                   {(a.distance / 1000).toFixed(1)}
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  <span className="text-muted-foreground ml-1 text-xs font-normal">
                     km
                   </span>
                 </TableCell>
-                <TableCell className="py-3 font-mono text-muted-foreground tabular-nums">
+                <TableCell className="text-muted-foreground py-3 font-mono tabular-nums">
                   {formatDuration(a.moving_time)}
                 </TableCell>
-                <TableCell className="py-3 font-mono text-muted-foreground tabular-nums">
+                <TableCell className="text-muted-foreground py-3 font-mono tabular-nums">
                   {formatPace(a.average_speed)}
                 </TableCell>
-                <TableCell className="py-3 font-mono text-muted-foreground tabular-nums">
+                <TableCell className="text-muted-foreground py-3 font-mono tabular-nums">
                   {a.average_heartrate ? Math.round(a.average_heartrate) : '--'}
                 </TableCell>
               </TableRow>
@@ -218,7 +218,7 @@ export function ActivityLog({
       </Table>
 
       {/* Pagination */}
-      <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+      <div className="border-border mt-4 flex items-center justify-between border-t pt-4">
         <Button
           type="button"
           variant="outline"
@@ -229,7 +229,7 @@ export function ActivityLog({
         >
           <ChevronLeft className="size-4" />
         </Button>
-        <span className="font-mono text-sm text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground font-mono text-sm tabular-nums">
           {t('page')} {totalPages === 0 ? 0 : page + 1} {t('pageOf')}{' '}
           {totalPages} {t('pages')}
         </span>
