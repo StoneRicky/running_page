@@ -1,4 +1,3 @@
-import json
 import time
 from datetime import datetime
 
@@ -50,7 +49,7 @@ def to_date(ts):
 
 
 def make_activities_file(
-    sql_file, data_dir, json_file, file_suffix="gpx", activity_title_dict=None
+    sql_file, data_dir, _json_file, file_suffix="gpx", activity_title_dict=None
 ):
     if activity_title_dict is None:
         activity_title_dict = {}
@@ -58,9 +57,6 @@ def make_activities_file(
     generator.sync_from_data_dir(
         data_dir, file_suffix=file_suffix, activity_title_dict=activity_title_dict
     )
-    activities_list = generator.load()
-    with open(json_file, "w") as f:
-        json.dump(activities_list, f)
 
 
 def make_strava_client(client_id, client_secret, refresh_token):

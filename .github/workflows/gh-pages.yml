@@ -53,13 +53,11 @@ jobs:
         with:
           path: |
             activities
-            assets
             GPX_OUT
             TCX_OUT
             FIT_OUT
             Workouts
             run_page/data.db
-            src/static/activities.json
             public/data
             imported.json
           key: ${{ inputs.data_cache_prefix }}-${{ github.sha }}-${{ github.run_id }}
