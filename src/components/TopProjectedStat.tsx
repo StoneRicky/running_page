@@ -1,12 +1,25 @@
-import { useState, useMemo, useCallback } from 'react';
-import { useInterval } from '@/hooks/useInterval';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import type { Activity } from '@/types';
-import { DIST_UNIT, M_TO_DIST, isRunActivity } from '@/utils/yearTargetUtils';
+import { DIST_UNIT, M_TO_DIST } from '@/utils/yearTargetUtils';
 
 interface TopProjectedStatProps {
   activities: Activity[];
   onOpenModal: (year: number) => void;
+}
+
+function computeProjected(
+  currentYearDistance: number,
+  startOfYear: number,
+  totalMs: number
+): string {
+  const elapsedMs = Math.max(0, Date.now() - startOfYear);
+  const progress = totalMs > 0 ? elapsedMs / totalMs : 0;
+
+  if (progress <= 0 || currentYearDistance <= 0) {
+    return currentYearDistance.toFixed(5);
+  }
+  return (currentYearDistance / progress).toFixed(5);
 }
 
 export default function TopProjectedStat({
@@ -16,6 +29,7 @@ export default function TopProjectedStat({
   const { t } = useLocale();
   const [currentYear] = useState(() => new Date().getFullYear());
   const currentYearStr = currentYear.toString();
+  const valueRef = useRef<HTMLSpanElement>(null);
 
   const currentYearDistance = useMemo(() => {
     return (
@@ -23,48 +37,56 @@ export default function TopProjectedStat({
         .filter(
           (a) =>
             a.start_date_local &&
-            a.start_date_local.slice(0, 4) === currentYearStr &&
-            isRunActivity(a)
+            a.start_date_local.slice(0, 4) === currentYearStr
         )
         .reduce((sum, a) => sum + (a.distance || 0), 0) / M_TO_DIST
     );
   }, [activities, currentYearStr]);
 
-  const getProjected = useCallback(() => {
-    const startOfYear = new Date(currentYear, 0, 1, 0, 0, 0, 0).getTime();
-    const endOfYear = new Date(currentYear + 1, 0, 1, 0, 0, 0, 0).getTime();
-    const now = Date.now();
-    const totalMs = endOfYear - startOfYear;
-    const elapsedMs = Math.max(0, now - startOfYear);
-    const progress = totalMs > 0 ? elapsedMs / totalMs : 0;
+  const { startOfYear, totalMs } = useMemo(() => {
+    const start = new Date(currentYear, 0, 1, 0, 0, 0, 0).getTime();
+    const end = new Date(currentYear + 1, 0, 1, 0, 0, 0, 0).getTime();
+    return { startOfYear: start, totalMs: end - start };
+  }, [currentYear]);
 
-    if (progress <= 0 || currentYearDistance <= 0) {
-      return currentYearDistance.toFixed(5);
-    }
-    const projected = currentYearDistance / progress;
-    return projected.toFixed(5);
-  }, [currentYear, currentYearDistance]);
+  const [initialValue] = useState(() =>
+    computeProjected(currentYearDistance, startOfYear, totalMs)
+  );
 
-  const [projectedValue, setProjectedValue] = useState<string>(getProjected);
+  useEffect(() => {
+    let rafId = 0;
+    let lastText = '';
 
-  useInterval(() => {
-    setProjectedValue(getProjected());
-  }, 100);
+    const tick = () => {
+      const next = computeProjected(currentYearDistance, startOfYear, totalMs);
+      if (next !== lastText && valueRef.current) {
+        valueRef.current.textContent = next;
+        lastText = next;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [currentYearDistance, startOfYear, totalMs]);
 
   return (
     <button
       type="button"
-      className="group border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-ring inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border p-1 pr-3 shadow-xs transition-all duration-200 select-none focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]"
+      className="group text-foreground hover:border-primary/45 focus-visible:ring-ring inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-black/10 bg-white/90 p-1 pr-2.5 whitespace-nowrap shadow-xs transition-all duration-200 select-none hover:bg-white focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] sm:gap-2 sm:pr-3 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15"
       title={t('projectedTooltip')}
       onClick={() => onOpenModal(currentYear)}
     >
-      <span className="bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground inline-flex h-full items-center rounded-full px-2.5 text-xs font-semibold tracking-wide transition-colors">
+      <span className="bg-primary/12 text-primary group-hover:bg-primary group-hover:text-primary-foreground inline-flex h-full shrink-0 items-center rounded-full px-2 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs">
         {t('projectedTitle')}
       </span>
-      <span className="font-mono text-sm font-bold tracking-tight tabular-nums sm:text-base">
-        {projectedValue}
+      <span
+        ref={valueRef}
+        className="font-mono text-xs font-bold tracking-tight tabular-nums sm:text-base"
+      >
+        {initialValue}
       </span>
-      <span className="text-muted-foreground text-xs font-semibold uppercase">
+      <span className="text-muted-foreground text-[11px] font-semibold uppercase sm:text-xs">
         {DIST_UNIT}
       </span>
       <span className="relative ml-0.5 flex h-2 w-2">

@@ -9,12 +9,12 @@ import {
   TrendingUp,
   Zap,
 } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
 import type { Activity, SportFilter, SummaryData } from '@/types';
 import { formatDistance, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { GOALS, DEFAULT_GOAL } from '@/config';
 import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
 interface StatsCardsProps {
@@ -25,6 +25,7 @@ interface StatsCardsProps {
   filter: SportFilter;
   onSelectActivity: (a: Activity) => void;
   onOpenYearTarget?: (year: number) => void;
+  className?: string;
 }
 
 function toLocalDateStr(d: Date): string {
@@ -36,6 +37,182 @@ function formatHours(secs: number): string {
   return `${h}h`;
 }
 
+interface GoalRingProps {
+  percent: number;
+  colorStart: string;
+  colorEnd: string;
+  size?: number;
+  strokeWidth?: number;
+  textClassName?: string;
+}
+
+function GoalRing({
+  percent,
+  colorStart,
+  colorEnd,
+  size = 82,
+  strokeWidth = 7.5,
+  textClassName,
+}: GoalRingProps) {
+  const gradientId = useId();
+  const clamped = Math.max(
+    0,
+    Math.min(100, Number.isFinite(percent) ? percent : 0)
+  );
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - clamped / 100);
+
+  return (
+    <div
+      className="relative flex items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="-rotate-90 overflow-visible"
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={colorStart} />
+            <stop offset="100%" stopColor={colorEnd} />
+          </linearGradient>
+        </defs>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={colorStart}
+          strokeOpacity={0.18}
+          strokeWidth={strokeWidth}
+        />
+        {clamped > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={`url(#${gradientId})`}
+            strokeWidth={strokeWidth}
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            strokeLinecap="round"
+            style={{
+              filter: `drop-shadow(0 0 4px color-mix(in srgb, ${colorStart} 42%, transparent))`,
+            }}
+            className="transition-[stroke-dashoffset] duration-500 ease-out"
+          />
+        )}
+      </svg>
+      <span
+        className={cn(
+          'text-foreground absolute font-mono text-lg font-bold tracking-tight tabular-nums',
+          textClassName
+        )}
+      >
+        {Math.round(clamped)}%
+      </span>
+    </div>
+  );
+}
+
+interface GoalRingCardProps {
+  icon: ReactNode;
+  title: string;
+  percent: number;
+  colorStart: string;
+  colorEnd: string;
+  accentClass: string;
+  hoverBorderClass: string;
+  currentText: string;
+  targetText: string;
+  countText: string;
+  hoursText: string;
+  diffPositive: boolean;
+  diffText: string;
+  onClick?: () => void;
+}
+
+function GoalRingCard({
+  icon,
+  title,
+  percent,
+  colorStart,
+  colorEnd,
+  accentClass,
+  hoverBorderClass,
+  currentText,
+  targetText,
+  countText,
+  hoursText,
+  diffPositive,
+  diffText,
+  onClick,
+}: GoalRingCardProps) {
+  return (
+    <Card
+      className={cn(
+        'glass-regular-hover hidden flex-col justify-between gap-2 p-3.5 transition-colors md:flex',
+        hoverBorderClass,
+        onClick && 'cursor-pointer'
+      )}
+      onClick={onClick}
+    >
+      <div className="text-muted-foreground flex items-center justify-between text-xs tracking-wider uppercase">
+        <span className="flex items-center gap-1.5">
+          {icon}
+          {title}
+        </span>
+        {onClick && (
+          <ArrowUpRight className="text-muted-foreground/70 size-3.5" />
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col items-center justify-center py-0.5">
+        <GoalRing
+          percent={percent}
+          colorStart={colorStart}
+          colorEnd={colorEnd}
+        />
+        <p className="mt-1.5 font-mono text-base font-bold whitespace-nowrap tabular-nums">
+          {currentText}
+          <span className="text-muted-foreground ml-1 text-xs font-normal">
+            / {targetText}
+          </span>
+        </p>
+      </div>
+
+      <div className="border-border/50 border-t pt-2">
+        <div className="text-muted-foreground flex items-center justify-between text-xs">
+          <span className="flex items-center gap-1 tabular-nums">
+            <Zap className={cn('size-3.5', accentClass)} />
+            {countText}
+          </span>
+          <span className="font-mono tabular-nums">{hoursText}</span>
+        </div>
+        <p
+          className={cn(
+            'mt-1 flex items-center gap-1 text-[11px] tabular-nums',
+            diffPositive
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-rose-500'
+          )}
+        >
+          {diffPositive ? (
+            <TrendingUp className="size-3 shrink-0" />
+          ) : (
+            <TrendingDown className="size-3 shrink-0" />
+          )}
+          <span>{diffText}</span>
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 export function StatsCards({
   activities,
   allActivities,
@@ -44,6 +221,7 @@ export function StatsCards({
   filter,
   onSelectActivity,
   onOpenYearTarget,
+  className,
 }: StatsCardsProps) {
   const { t, locale } = useLocale();
   const goal = GOALS[filter] ?? DEFAULT_GOAL;
@@ -215,6 +393,7 @@ export function StatsCards({
       (a) => a.start_date_local.slice(0, 10) === key
     );
     return {
+      dateKey: key,
       day: date.getDate(),
       hasActivity: dayActs.length > 0,
       isToday: i === todayIdx,
@@ -223,216 +402,186 @@ export function StatsCards({
     };
   });
 
+  const goalCards = [
+    {
+      key: 'yearly',
+      icon: <BarChart3 className="text-fitness-move size-3.5" />,
+      title: t('yearlyGoal'),
+      percent: yearPercent,
+      colorStart: 'var(--fitness-move)',
+      colorEnd: 'var(--fitness-move-end)',
+      accentClass: 'text-fitness-move',
+      hoverBorderClass: 'hover:border-fitness-move/45',
+      currentText:
+        goal.unit === 'time'
+          ? formatHours(yearSeconds)
+          : formatDistance(yearDistance),
+      targetText:
+        goal.unit === 'time'
+          ? `${Math.round(yearGoalMins / 60)}h`
+          : `${yearlyTargetKm} km`,
+      countText: `${yearCount} ${unit}`,
+      hoursText: formatHours(yearSeconds),
+      diffPositive: yearDiff >= 0,
+      diffText: `${
+        goal.unit === 'time'
+          ? formatHours(Math.abs(yearDiff))
+          : `${formatDistance(Math.abs(yearDiff))} km`
+      } ${t('vsLastYear')}`,
+      onClick: onOpenYearTarget
+        ? () => onOpenYearTarget(currentYear)
+        : undefined,
+    },
+    {
+      key: 'monthly',
+      icon: <Calendar className="text-fitness-exercise size-3.5" />,
+      title: t('monthlyGoal'),
+      percent: monthPercent,
+      colorStart: 'var(--fitness-exercise)',
+      colorEnd: 'var(--fitness-exercise-end)',
+      accentClass: 'text-fitness-exercise',
+      hoverBorderClass: 'hover:border-fitness-exercise/45',
+      currentText:
+        goal.unit === 'time'
+          ? formatHours(monthSeconds)
+          : formatDistance(monthDistance),
+      targetText:
+        goal.unit === 'time'
+          ? `${Math.round(monthGoalMins / 60)}h`
+          : `${goal.monthly} km`,
+      countText: `${monthCount} ${unit}`,
+      hoursText: formatHours(monthSeconds),
+      diffPositive: monthDiff >= 0,
+      diffText: `${
+        goal.unit === 'time'
+          ? formatHours(Math.abs(monthDiff))
+          : `${formatDistance(Math.abs(monthDiff))} km`
+      } ${t('vsLastMonth')}`,
+    },
+    {
+      key: 'weekly',
+      icon: <Clock className="text-fitness-stand size-3.5" />,
+      title: locale === 'zh' ? '周目标' : 'WEEKLY GOAL',
+      percent: weekPercent,
+      colorStart: 'var(--fitness-stand)',
+      colorEnd: 'var(--fitness-stand-end)',
+      accentClass: 'text-fitness-stand',
+      hoverBorderClass: 'hover:border-fitness-stand/45',
+      currentText:
+        goal.unit === 'time'
+          ? formatHours(weekSeconds)
+          : formatDistance(weekDistance),
+      targetText:
+        goal.unit === 'time' ? `${weekGoalMins}m` : `${goal.weekly} km`,
+      countText: `${weekCount} ${unit}`,
+      hoursText: formatHours(weekSeconds),
+      diffPositive: weekDiff >= 0,
+      diffText: `${
+        goal.unit === 'time'
+          ? formatHours(Math.abs(weekDiff))
+          : `${formatDistance(Math.abs(weekDiff))} km`
+      } ${locale === 'zh' ? 'vs 上周同期' : 'vs last week'}`,
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_1fr_1.6fr]">
-      {/* Yearly Goal (clickable to open YearTargetModal) */}
-      <Card
-        className={cn(
-          'hover:border-primary/40 hover:bg-accent/30 gap-0 p-5 transition-colors',
-          onOpenYearTarget && 'cursor-pointer'
-        )}
-        onClick={() => onOpenYearTarget?.(currentYear)}
-      >
-        <div className="text-muted-foreground mb-2 flex items-center justify-between text-xs tracking-wider uppercase">
-          <span className="flex items-center gap-1.5">
-            <BarChart3 className="size-3.5" />
-            {t('yearlyGoal')}
-          </span>
-          {onOpenYearTarget && (
-            <ArrowUpRight className="text-muted-foreground/70 size-3.5" />
-          )}
-        </div>
-        <p className="font-mono text-3xl font-bold whitespace-nowrap tabular-nums">
-          {goal.unit === 'time'
-            ? formatHours(yearSeconds)
-            : formatDistance(yearDistance)}
-          <span className="text-muted-foreground ml-1 text-base font-normal">
-            /{' '}
-            {goal.unit === 'time'
-              ? `${Math.round(yearGoalMins / 60)}h`
-              : `${yearlyTargetKm} km`}
-          </span>
-        </p>
-        <Progress value={yearPercent} className="mt-3 h-1.5" />
-        <div className="text-muted-foreground mt-3 flex items-center justify-between text-sm">
-          <span className="flex items-center gap-1.5 tabular-nums">
-            <Zap className="text-primary size-3.5" />
-            {yearCount} {unit}
-          </span>
-          <span className="font-mono tabular-nums">
-            {formatHours(yearSeconds)}
-          </span>
-        </div>
-        <p
-          className={cn(
-            'mt-1.5 flex items-center gap-1 text-xs tabular-nums',
-            yearDiff >= 0
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : 'text-rose-500'
-          )}
-        >
-          {yearDiff >= 0 ? (
-            <TrendingUp className="size-3.5 shrink-0" />
-          ) : (
-            <TrendingDown className="size-3.5 shrink-0" />
-          )}
-          <span>
-            {goal.unit === 'time'
-              ? formatHours(Math.abs(yearDiff))
-              : `${formatDistance(Math.abs(yearDiff))} km`}{' '}
-            {t('vsLastYear')}
-          </span>
-        </p>
+    <div
+      className={cn(
+        'grid h-full grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_1fr_1.5fr]',
+        className
+      )}
+    >
+      {/* Mobile: combined 3-ring goals card */}
+      <Card className="divide-border/50 grid grid-cols-3 gap-0 divide-x px-1.5 py-3.5 md:hidden">
+        {goalCards.map((item) => (
+          <div
+            key={item.key}
+            onClick={item.onClick}
+            className={cn(
+              'flex flex-col items-center justify-between gap-2 px-1.5 text-center',
+              item.onClick && 'cursor-pointer'
+            )}
+          >
+            <span className="text-muted-foreground flex items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap">
+              {item.title}
+              {item.onClick && (
+                <ArrowUpRight className="text-fitness-move/80 size-3 shrink-0" />
+              )}
+            </span>
+            <GoalRing
+              percent={item.percent}
+              colorStart={item.colorStart}
+              colorEnd={item.colorEnd}
+              size={70}
+              strokeWidth={6.5}
+              textClassName="text-sm"
+            />
+            <div className="leading-tight">
+              <p className="font-mono text-sm font-bold whitespace-nowrap tabular-nums">
+                {item.currentText}
+              </p>
+              <p className="text-muted-foreground mt-0.5 font-mono text-[10px] whitespace-nowrap tabular-nums">
+                / {item.targetText}
+              </p>
+            </div>
+          </div>
+        ))}
       </Card>
 
-      {/* Monthly Goal */}
-      <Card className="hover:border-primary/35 hover:bg-accent/25 gap-0 p-5 transition-colors">
-        <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-xs tracking-wider uppercase">
-          <Calendar className="size-3.5" />
-          {t('monthlyGoal')}
-        </p>
-        <p className="font-mono text-3xl font-bold whitespace-nowrap tabular-nums">
-          {goal.unit === 'time'
-            ? formatHours(monthSeconds)
-            : formatDistance(monthDistance)}
-          <span className="text-muted-foreground ml-1 text-base font-normal">
-            /{' '}
-            {goal.unit === 'time'
-              ? `${Math.round(monthGoalMins / 60)}h`
-              : `${goal.monthly} km`}
-          </span>
-        </p>
-        <Progress value={monthPercent} className="mt-3 h-1.5" />
-        <div className="text-muted-foreground mt-3 flex items-center justify-between text-sm">
-          <span className="flex items-center gap-1.5 tabular-nums">
-            <Zap className="text-primary size-3.5" />
-            {monthCount} {unit}
-          </span>
-          <span className="font-mono tabular-nums">
-            {formatHours(monthSeconds)}
-          </span>
-        </div>
-        <p
-          className={cn(
-            'mt-1.5 flex items-center gap-1 text-xs tabular-nums',
-            monthDiff >= 0
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : 'text-rose-500'
-          )}
-        >
-          {monthDiff >= 0 ? (
-            <TrendingUp className="size-3.5 shrink-0" />
-          ) : (
-            <TrendingDown className="size-3.5 shrink-0" />
-          )}
-          <span>
-            {goal.unit === 'time'
-              ? formatHours(Math.abs(monthDiff))
-              : `${formatDistance(Math.abs(monthDiff))} km`}{' '}
-            {t('vsLastMonth')}
-          </span>
-        </p>
-      </Card>
-
-      {/* Weekly Goal */}
-      <Card className="hover:border-primary/35 hover:bg-accent/25 gap-0 p-5 transition-colors">
-        <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-xs tracking-wider uppercase">
-          <Clock className="size-3.5" />
-          {locale === 'zh' ? '周目标' : 'WEEKLY GOAL'}
-        </p>
-        <p className="font-mono text-3xl font-bold whitespace-nowrap tabular-nums">
-          {goal.unit === 'time'
-            ? formatHours(weekSeconds)
-            : formatDistance(weekDistance)}
-          <span className="text-muted-foreground ml-1 text-base font-normal">
-            / {goal.unit === 'time' ? `${weekGoalMins}m` : `${goal.weekly} km`}
-          </span>
-        </p>
-        <Progress value={weekPercent} className="mt-3 h-1.5" />
-        <div className="text-muted-foreground mt-3 flex items-center justify-between text-sm">
-          <span className="flex items-center gap-1.5 tabular-nums">
-            <Zap className="text-primary size-3.5" />
-            {weekCount} {unit}
-          </span>
-          <span className="font-mono tabular-nums">
-            {formatHours(weekSeconds)}
-          </span>
-        </div>
-        <p
-          className={cn(
-            'mt-1.5 flex items-center gap-1 text-xs tabular-nums',
-            weekDiff >= 0
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : 'text-rose-500'
-          )}
-        >
-          {weekDiff >= 0 ? (
-            <TrendingUp className="size-3.5 shrink-0" />
-          ) : (
-            <TrendingDown className="size-3.5 shrink-0" />
-          )}
-          <span>
-            {goal.unit === 'time'
-              ? formatHours(Math.abs(weekDiff))
-              : `${formatDistance(Math.abs(weekDiff))} km`}{' '}
-            {locale === 'zh' ? 'vs 上周同期' : 'vs last week'}
-          </span>
-        </p>
-      </Card>
+      {/* Desktop: 3 separate goal ring cards */}
+      {goalCards.map(({ key, ...cardProps }) => (
+        <GoalRingCard key={key} {...cardProps} />
+      ))}
 
       {/* Streak */}
-      <Card className="hover:border-primary/35 hover:bg-accent/25 gap-0 p-5 transition-colors">
-        <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-xs tracking-wider uppercase">
-          <Flame className="size-3.5" />
+      <Card className="glass-regular-hover hover:border-fitness-streak/40 flex flex-col justify-between gap-2 p-3.5 transition-colors">
+        <p className="text-muted-foreground flex items-center gap-1.5 text-xs tracking-wider uppercase">
+          <Flame className="text-fitness-streak size-3.5" />
           {t('streak')}
         </p>
-        <div className="flex items-baseline gap-3">
-          <p className="font-mono text-3xl font-bold tabular-nums">
-            {currentStreak}
-            <span className="text-muted-foreground ml-1 text-base font-normal">
-              {t('days')}
-            </span>
-          </p>
-        </div>
 
-        {/* Week days visual */}
-        <div className="mt-3 flex items-center gap-2">
-          <div className="flex shrink-0 flex-col items-center">
-            <div className="relative flex h-9 w-9 items-center justify-center">
-              <Flame className="fill-primary text-primary size-8" />
-              <span className="text-primary-foreground absolute bottom-[18%] text-[9px] leading-none font-bold tabular-nums">
+        <div className="flex flex-1 flex-col justify-center gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-mono text-3xl leading-none font-bold tabular-nums">
+              {currentStreak}
+              <span className="text-muted-foreground ml-1 text-sm font-normal">
+                {t('days')}
+              </span>
+            </p>
+            <div className="bg-fitness-streak/15 text-fitness-streak flex items-center gap-1.5 rounded-lg px-2.5 py-1.5">
+              <Flame className="fill-fitness-streak text-fitness-streak size-4 shrink-0" />
+              <span className="font-mono text-lg leading-none font-bold tabular-nums">
                 {currentWeekStreak}
               </span>
+              <span className="text-xs font-medium">{t('weeks')}</span>
             </div>
-            <span className="text-muted-foreground -mt-0.5 text-[11px] font-medium">
-              {t('weeks')}
-            </span>
           </div>
-          <div className="flex flex-1 items-center gap-1.5">
+
+          <div className="glass-thin grid grid-cols-7 gap-1 rounded-xl border px-2 py-2">
             {weekDays.map((wd, i) => (
               <div
-                key={i}
+                key={wd.dateKey}
                 className={cn(
-                  'flex flex-col items-center gap-0.5',
+                  'flex flex-col items-center gap-1',
                   wd.hasActivity && 'cursor-pointer'
                 )}
                 onClick={() => {
                   if (wd.acts.length > 0) onSelectActivity(wd.acts[0]);
                 }}
               >
-                <span className="text-muted-foreground text-[9px]">
+                <span className="text-muted-foreground text-[10px]">
                   {weekLabels[i]}
                 </span>
                 <div
                   className={cn(
-                    'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-medium tabular-nums transition-opacity',
+                    'flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-medium tabular-nums transition-opacity',
                     wd.hasActivity
-                      ? 'bg-primary text-primary-foreground hover:opacity-80'
+                      ? 'bg-fitness-streak text-white hover:opacity-85'
                       : wd.isToday
-                        ? 'text-foreground ring-primary ring-1'
+                        ? 'text-foreground ring-fitness-streak ring-1.5'
                         : wd.isPast
-                          ? 'bg-muted text-muted-foreground'
-                          : 'text-muted-foreground'
+                          ? 'bg-background/60 text-muted-foreground'
+                          : 'text-muted-foreground/70'
                   )}
                 >
                   {wd.day}
@@ -442,8 +591,8 @@ export function StatsCards({
           </div>
         </div>
 
-        <div className="text-muted-foreground mt-3 flex items-center gap-2 text-sm tabular-nums">
-          <Sparkles className="text-primary size-3.5" />
+        <div className="border-border/50 text-muted-foreground flex items-center gap-1.5 border-t pt-2 text-xs tabular-nums">
+          <Sparkles className="text-fitness-gold size-3.5 shrink-0" />
           <span>
             {t('longest')}: {longestStreak} {t('days')} / {longestWeekStreak}{' '}
             {t('weeks')}

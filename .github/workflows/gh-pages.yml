@@ -89,7 +89,7 @@ jobs:
         run: pnpm install
       - name: Build
         env:
-          VITE_MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
+          VITE_MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
         run: |
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           PATH_PREFIX="/$REPO_NAME" pnpm build

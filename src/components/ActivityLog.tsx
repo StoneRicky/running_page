@@ -1,31 +1,18 @@
-import { useState, useEffect } from 'react';
-import {
-  Activity as ActivityIcon,
-  ChevronLeft,
-  ChevronRight,
-  Footprints,
-} from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import type { Activity, SportFilter } from '@/types';
-import { formatDuration, formatPace } from '@/hooks/useActivities';
+import { formatPace } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 
 interface ActivityLogProps {
   activities: Activity[];
-  years: number[];
+  years?: number[];
   year: number | null;
-  setYear: (y: number | null) => void;
+  setYear?: (y: number | null) => void;
   selectedActivity?: Activity | null;
   onSelectActivity?: (a: Activity | null) => void;
   filter?: SportFilter;
@@ -37,35 +24,32 @@ type DistanceFilter = 'all' | '10' | '20' | '40';
 
 export function ActivityLog({
   activities,
-  years,
   year,
-  setYear,
   selectedActivity,
   onSelectActivity,
 }: ActivityLogProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [page, setPage] = useState(0);
   const [distFilter, setDistFilter] = useState<DistanceFilter>('all');
 
-  const distFiltered = activities.filter((a) => {
-    const km = a.distance / 1000;
-    switch (distFilter) {
-      case '10':
-        return km >= 10 && km < 20;
-      case '20':
-        return km >= 20 && km < 40;
-      case '40':
-        return km >= 40;
-      default:
-        return true;
-    }
-  });
-
-  const sorted = [...distFiltered].sort(
-    (a, b) =>
-      new Date(b.start_date_local).getTime() -
-      new Date(a.start_date_local).getTime()
-  );
+  const sorted = useMemo(() => {
+    const distFiltered = activities.filter((a) => {
+      const km = a.distance / 1000;
+      switch (distFilter) {
+        case '10':
+          return km >= 10 && km < 20;
+        case '20':
+          return km >= 20 && km < 40;
+        case '40':
+          return km >= 40;
+        default:
+          return true;
+      }
+    });
+    return [...distFiltered].sort((a, b) =>
+      b.start_date_local.localeCompare(a.start_date_local)
+    );
+  }, [activities, distFilter]);
 
   useEffect(() => {
     if (selectedActivity) {
@@ -79,53 +63,34 @@ export function ActivityLog({
   }, [selectedActivity?.run_id, sorted]);
 
   const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
-  const pageData = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const safePage = totalPages === 0 ? 0 : Math.min(page, totalPages - 1);
+  const pageData = sorted.slice(
+    safePage * PAGE_SIZE,
+    (safePage + 1) * PAGE_SIZE
+  );
 
   return (
-    <Card className="gap-0 p-6">
+    <Card className="flex flex-col gap-0 p-4 sm:p-5">
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold">{t('activityLog')}</h2>
-        <span className="text-muted-foreground font-mono text-sm tabular-nums">
-          {t('showing')} {sorted.length === 0 ? 0 : page * PAGE_SIZE + 1}-
-          {Math.min((page + 1) * PAGE_SIZE, sorted.length)} {t('of')}{' '}
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-base font-bold sm:text-lg">{t('activityLog')}</h2>
+          <Badge
+            variant="secondary"
+            className="font-mono text-[11px] font-medium tabular-nums"
+          >
+            {year === null ? t('all') : year}
+          </Badge>
+        </div>
+        <span className="text-muted-foreground font-mono text-xs tabular-nums">
+          {sorted.length === 0 ? 0 : safePage * PAGE_SIZE + 1}-
+          {Math.min((safePage + 1) * PAGE_SIZE, sorted.length)} {t('of')}{' '}
           {sorted.length}
         </span>
       </div>
 
-      {/* Year tabs */}
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        <Button
-          type="button"
-          variant={year === null ? 'default' : 'secondary'}
-          size="sm"
-          onClick={() => {
-            setYear(null);
-            setPage(0);
-          }}
-          className="h-7 rounded-full px-3 text-xs"
-        >
-          All
-        </Button>
-        {years.map((y) => (
-          <Button
-            key={y}
-            type="button"
-            variant={year === y ? 'default' : 'secondary'}
-            size="sm"
-            onClick={() => {
-              setYear(y);
-              setPage(0);
-            }}
-            className="h-7 rounded-full px-3 font-mono text-xs tabular-nums"
-          >
-            {y}
-          </Button>
-        ))}
-      </div>
-
       {/* Distance filter */}
-      <div className="mb-5 flex flex-wrap items-center gap-1.5">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-1.5">
         {(
           [
             ['all', t('all')],
@@ -143,94 +108,94 @@ export function ActivityLog({
               setDistFilter(val);
               setPage(0);
             }}
-            className="h-7 rounded-full px-3 text-xs"
+            className="h-7 rounded-full px-2.5 text-xs"
           >
             {label}
           </Button>
         ))}
       </div>
 
-      {/* Table */}
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="text-muted-foreground">{t('date')}</TableHead>
-            <TableHead className="text-muted-foreground">{t('type')}</TableHead>
-            <TableHead className="text-muted-foreground">{t('name')}</TableHead>
-            <TableHead className="text-muted-foreground">
-              {t('distance')}
-            </TableHead>
-            <TableHead className="text-muted-foreground">
-              {t('duration')}
-            </TableHead>
-            <TableHead className="text-muted-foreground">{t('pace')}</TableHead>
-            <TableHead className="text-muted-foreground">{t('hr')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {pageData.map((a) => {
-            const isSelected = selectedActivity?.run_id === a.run_id;
-            return (
-              <TableRow
-                key={a.run_id}
-                onClick={() => onSelectActivity?.(isSelected ? null : a)}
-                className={cn(
-                  'cursor-pointer',
-                  isSelected &&
-                    'border-l-primary bg-primary/10 hover:bg-primary/15 border-l-2'
-                )}
-              >
-                <TableCell className="text-muted-foreground py-3 font-mono text-xs tabular-nums">
-                  {a.start_date_local.slice(0, 16).replace('T', ' ')}
-                </TableCell>
-                <TableCell className="py-3">
-                  <Badge variant="secondary" className="gap-1 font-normal">
-                    {a.type === 'Run' ? (
-                      <Footprints className="text-primary size-3" />
-                    ) : (
-                      <ActivityIcon className="text-muted-foreground size-3" />
-                    )}
-                    {a.type}
-                  </Badge>
-                </TableCell>
-                <TableCell className="py-3 font-medium">
-                  {a.name || t('run')}
-                </TableCell>
-                <TableCell className="py-3 font-mono font-medium tabular-nums">
-                  {(a.distance / 1000).toFixed(1)}
-                  <span className="text-muted-foreground ml-1 text-xs font-normal">
-                    km
+      {/* Single-row aligned activity list */}
+      {pageData.length === 0 ? (
+        <div className="text-muted-foreground flex items-center justify-center py-12 text-sm">
+          {locale === 'zh' ? '暂无匹配记录' : 'No matching activities'}
+        </div>
+      ) : (
+        <div>
+          <div className="border-border/60 text-muted-foreground mb-1 grid grid-cols-[1fr_4.5rem_4rem_2.75rem] items-center gap-1.5 border-b px-2 pb-1.5 text-[11px] font-medium">
+            <span>{locale === 'zh' ? '时间' : 'Date'}</span>
+            <span className="text-right">
+              {locale === 'zh' ? '距离' : 'Dist'}
+            </span>
+            <span className="text-right">
+              {locale === 'zh' ? '配速' : 'Pace'}
+            </span>
+            <span className="text-right">
+              {locale === 'zh' ? '心率' : 'HR'}
+            </span>
+          </div>
+          <div className="divide-border/40 divide-y">
+            {pageData.map((a) => {
+              const isSelected = selectedActivity?.run_id === a.run_id;
+              const dateTimeStr = a.start_date_local
+                .slice(0, 16)
+                .replace('T', ' ');
+              return (
+                <button
+                  key={a.run_id}
+                  type="button"
+                  title={a.name ? `${a.name} · ${dateTimeStr}` : dateTimeStr}
+                  onClick={() => onSelectActivity?.(isSelected ? null : a)}
+                  className={cn(
+                    'grid w-full cursor-pointer grid-cols-[1fr_4.5rem_4rem_2.75rem] items-center gap-1.5 rounded-md px-2 py-2 text-left transition-colors',
+                    isSelected
+                      ? 'bg-primary/12 ring-primary/35 ring-1'
+                      : 'hover:bg-primary/8'
+                  )}
+                >
+                  <span className="text-foreground/90 font-mono text-xs whitespace-nowrap tabular-nums">
+                    {dateTimeStr}
                   </span>
-                </TableCell>
-                <TableCell className="text-muted-foreground py-3 font-mono tabular-nums">
-                  {formatDuration(a.moving_time)}
-                </TableCell>
-                <TableCell className="text-muted-foreground py-3 font-mono tabular-nums">
-                  {formatPace(a.average_speed)}
-                </TableCell>
-                <TableCell className="text-muted-foreground py-3 font-mono tabular-nums">
-                  {a.average_heartrate ? Math.round(a.average_heartrate) : '--'}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                  <span className="text-primary text-right font-mono text-sm font-bold whitespace-nowrap tabular-nums">
+                    {(a.distance / 1000).toFixed(1)}
+                    <span className="text-muted-foreground ml-0.5 text-[10px] font-normal">
+                      km
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground text-right font-mono text-xs whitespace-nowrap tabular-nums">
+                    {formatPace(a.average_speed)}/km
+                  </span>
+                  <span className="text-muted-foreground inline-flex items-center justify-end gap-0.5 font-mono text-xs whitespace-nowrap tabular-nums">
+                    {a.average_heartrate != null && a.average_heartrate > 0 ? (
+                      <>
+                        <Heart className="size-3 shrink-0 text-rose-500/80" />
+                        {Math.round(a.average_heartrate)}
+                      </>
+                    ) : (
+                      '--'
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Pagination */}
-      <div className="border-border mt-4 flex items-center justify-between border-t pt-4">
+      <div className="border-border/80 mt-3 flex shrink-0 items-center justify-between border-t pt-3">
         <Button
           type="button"
           variant="outline"
           size="icon-sm"
           onClick={() => setPage((p) => Math.max(0, p - 1))}
-          disabled={page === 0}
+          disabled={safePage === 0}
           aria-label="Previous page"
         >
           <ChevronLeft className="size-4" />
         </Button>
-        <span className="text-muted-foreground font-mono text-sm tabular-nums">
-          {t('page')} {totalPages === 0 ? 0 : page + 1} {t('pageOf')}{' '}
+        <span className="text-muted-foreground font-mono text-xs tabular-nums sm:text-sm">
+          {t('page')} {totalPages === 0 ? 0 : safePage + 1} {t('pageOf')}{' '}
           {totalPages} {t('pages')}
         </span>
         <Button
@@ -238,7 +203,7 @@ export function ActivityLog({
           variant="outline"
           size="icon-sm"
           onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-          disabled={page >= totalPages - 1}
+          disabled={safePage >= totalPages - 1}
           aria-label="Next page"
         >
           <ChevronRight className="size-4" />

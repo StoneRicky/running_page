@@ -82,6 +82,16 @@ export function ChinaMap({
     });
   }, []);
 
+  const provincePaths = useMemo(
+    () =>
+      features.map((feature) => ({
+        adcode: feature.properties.adcode,
+        name: feature.properties.name,
+        d: featureToPath(feature, SVG_W, SVG_H),
+      })),
+    [features]
+  );
+
   const provinceCount = useMemo(() => {
     if (useSummary && summaryProvinces) {
       return new Map<string, number>(Object.entries(summaryProvinces));
@@ -145,8 +155,7 @@ export function ChinaMap({
           height="100%"
           style={{ display: 'block', position: 'absolute', inset: 0 }}
         >
-          {features.map((feature) => {
-            const name = feature.properties.name;
+          {provincePaths.map(({ adcode, name, d }) => {
             const count = provinceCount.get(name) ?? 0;
             const visited = count > 0;
             const isHovered = hoveredProvince === name;
@@ -169,8 +178,8 @@ export function ChinaMap({
 
             return (
               <path
-                key={feature.properties.adcode}
-                d={featureToPath(feature, SVG_W, SVG_H)}
+                key={adcode}
+                d={d}
                 fill={fill}
                 stroke="var(--background)"
                 strokeWidth="0.5"

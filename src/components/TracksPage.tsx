@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import * as polyline from '@mapbox/polyline';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -19,7 +19,11 @@ import {
   useYearRoutes,
 } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
-import { MAPBOX_TOKEN } from '@/config';
+import { getMapStyleUrl } from '@/config';
+import {
+  applyChineseMapLabels,
+  collapseMapAttribution,
+} from '@/utils/mapStyle';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -115,27 +119,30 @@ function TrackMap({
   activity,
   activities,
   dark,
+  isChinese,
 }: {
   activity: Activity | null;
   activities: Activity[];
   dark?: boolean;
+  isChinese?: boolean;
 }) {
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<mapboxgl.Map | null>(null);
+  const map = useRef<maplibregl.Map | null>(null);
   const mapReady = useRef(false);
   const activityRef = useRef(activity);
   const activitiesRef = useRef(activities);
   const isDarkRef = useRef(dark !== false);
+  const isChineseRef = useRef(Boolean(isChinese));
 
   const isDark = dark !== false;
-  const style = isDark
-    ? 'mapbox://styles/mapbox/dark-v11'
-    : 'mapbox://styles/mapbox/light-v11';
+  const style = getMapStyleUrl(isDark);
+  const appliedStyleRef = useRef(style);
 
   useEffect(() => {
     activityRef.current = activity;
     activitiesRef.current = activities;
     isDarkRef.current = dark !== false;
+    isChineseRef.current = Boolean(isChinese);
   });
 
   const updateRoutes = useRef(() => {
@@ -172,7 +179,7 @@ function TrackMap({
           'line-opacity': 0.9,
         },
       });
-      const bounds = new mapboxgl.LngLatBounds();
+      const bounds = new maplibregl.LngLatBounds();
       coords.forEach((c) => bounds.extend(c as [number, number]));
       m.fitBounds(bounds, { padding: 50, maxZoom: 14 });
       return;
@@ -214,7 +221,7 @@ function TrackMap({
     const lats = allCoords.map((c) => c[1]).sort((a, b) => a - b);
     const t = Math.floor(lngs.length * 0.1);
     m.fitBounds(
-      new mapboxgl.LngLatBounds(
+      new maplibregl.LngLatBounds(
         [lngs[t], lats[t]],
         [lngs[lngs.length - 1 - t], lats[lats.length - 1 - t]]
       ),
@@ -224,34 +231,37 @@ function TrackMap({
 
   useEffect(() => {
     if (!mapContainer.current) return;
-    if (map.current) {
-      mapReady.current = false;
-      map.current.setStyle(style);
-      map.current.once('style.load', () => {
-        mapReady.current = true;
-        updateRoutes.current();
-      });
-      return;
-    }
-    mapboxgl.accessToken = MAPBOX_TOKEN;
     mapReady.current = false;
-    map.current = new mapboxgl.Map({
+    const m = new maplibregl.Map({
       container: mapContainer.current,
-      style,
+      style: appliedStyleRef.current,
       center: [108, 35],
       zoom: 3,
+      attributionControl: { compact: true },
     });
-    map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    map.current.on('style.load', () => {
+    map.current = m;
+    m.addControl(new maplibregl.NavigationControl(), 'top-right');
+    m.on('style.load', () => {
+      if (isChineseRef.current) {
+        applyChineseMapLabels(m);
+      }
+      collapseMapAttribution(m);
       mapReady.current = true;
       updateRoutes.current();
     });
     return () => {
-      map.current?.remove();
+      m.remove();
       map.current = null;
       mapReady.current = false;
     };
-  }, [dark]);
+  }, []);
+
+  useEffect(() => {
+    if (appliedStyleRef.current === style) return;
+    appliedStyleRef.current = style;
+    mapReady.current = false;
+    map.current?.setStyle(style);
+  }, [style]);
 
   useEffect(() => {
     if (mapReady.current) updateRoutes.current();
@@ -423,20 +433,23 @@ export function TracksPage({
   return (
     <div className="mx-auto max-w-[1400px] px-6 py-6">
       {/* Top bar: back + title */}
-      <div className="mb-5 flex items-center gap-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="text-muted-foreground hover:text-foreground gap-1.5"
-        >
-          <ArrowLeft className="size-4" />
-          {locale === 'zh' ? '返回' : 'Back'}
-        </Button>
-        <h1 className="shrink-0 text-lg font-bold">
-          {locale === 'zh' ? '轨迹墙' : 'Track Wall'}
-        </h1>
+      <div className="mb-5 flex items-center">
+        <div className="glass-regular inline-flex items-center gap-2.5 rounded-full border py-1 pr-4 pl-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onBack}
+            className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+          >
+            <ArrowLeft className="size-3.5" />
+            {locale === 'zh' ? '返回' : 'Back'}
+          </Button>
+          <span className="bg-border/80 h-4 w-px" aria-hidden="true" />
+          <h1 className="text-foreground shrink-0 text-sm font-bold tracking-tight">
+            {locale === 'zh' ? '轨迹墙' : 'Track Wall'}
+          </h1>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[340px_1fr]">
@@ -594,6 +607,7 @@ export function TracksPage({
               activity={selectedActivity}
               activities={withPolyline}
               dark={dark}
+              isChinese={locale === 'zh'}
             />
           </Card>
         </div>
@@ -698,13 +712,12 @@ export function TracksPage({
                       await new Promise((resolve) =>
                         requestAnimationFrame(resolve)
                       );
-                      const computedBg = getComputedStyle(el).backgroundColor;
+                      const solidBg =
+                        document.documentElement.classList.contains('dark')
+                          ? '#16181d'
+                          : '#ffffff';
                       const dataUrl = await toPng(el, {
-                        backgroundColor:
-                          computedBg === 'rgba(0, 0, 0, 0)' ||
-                          computedBg === 'transparent'
-                            ? '#ffffff'
-                            : computedBg,
+                        backgroundColor: solidBg,
                         pixelRatio: 2,
                         filter: (node) =>
                           !(

@@ -41,9 +41,9 @@ export function PersonalBest({ summary, onSelectActivity }: PersonalBestProps) {
   if (!hasBests) return null;
 
   return (
-    <Card className="hover:border-primary/35 hover:bg-accent/20 gap-0 px-4 py-3.5 transition-colors">
+    <Card className="glass-regular-hover hover:border-fitness-gold/40 gap-0 px-4 py-3.5 transition-colors">
       <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-        <Trophy className="text-primary size-4" />
+        <Trophy className="text-fitness-gold size-4" />
         {locale === 'zh' ? '个人最佳' : 'Personal Best'}
       </h3>
 
@@ -62,7 +62,7 @@ export function PersonalBest({ summary, onSelectActivity }: PersonalBestProps) {
             <span
               className={cn(
                 'font-mono text-xs font-semibold tabular-nums',
-                activity ? 'text-primary' : 'text-muted-foreground'
+                activity ? 'text-fitness-gold' : 'text-muted-foreground'
               )}
             >
               {activity ? formatTime(time) : '--'}

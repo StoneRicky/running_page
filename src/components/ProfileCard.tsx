@@ -12,12 +12,14 @@ import { useLocale } from '@/hooks/useLocale';
 import { formatDistance } from '@/hooks/useActivities';
 import { AVATAR } from '@/config';
 import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface ProfileCardProps {
   summary: SummaryData;
+  className?: string;
 }
 
-export function ProfileCard({ summary }: ProfileCardProps) {
+export function ProfileCard({ summary, className }: ProfileCardProps) {
   const { t, locale } = useLocale();
 
   const {
@@ -45,10 +47,15 @@ export function ProfileCard({ summary }: ProfileCardProps) {
   };
 
   return (
-    <Card className="hover:border-primary/35 hover:bg-accent/20 gap-0 p-5 transition-colors">
+    <Card
+      className={cn(
+        'glass-regular-hover hover:border-primary/35 gap-0 p-4 transition-colors',
+        className
+      )}
+    >
       {/* Avatar top-left + Distance */}
-      <div className="flex items-center gap-4">
-        <div className="border-border h-14 w-14 shrink-0 overflow-hidden rounded-full border-2">
+      <div className="flex items-center gap-3.5">
+        <div className="border-border h-12 w-12 shrink-0 overflow-hidden rounded-full border-2">
           {AVATAR ? (
             <img
               src={AVATAR}
@@ -83,10 +90,10 @@ export function ProfileCard({ summary }: ProfileCardProps) {
       </div>
 
       {/* Stats row */}
-      <div className="border-border mt-4 grid grid-cols-3 gap-2 border-t pt-4 text-center">
+      <div className="border-border mt-3 grid grid-cols-3 gap-2 border-t pt-3 text-center">
         <div>
           <p className="text-muted-foreground flex items-center justify-center gap-1 text-xs">
-            <Zap className="size-3" />
+            <Zap className="text-fitness-streak size-3" />
             {t('activities')}
           </p>
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums">
@@ -95,7 +102,7 @@ export function ProfileCard({ summary }: ProfileCardProps) {
         </div>
         <div className="border-border border-x">
           <p className="text-muted-foreground flex items-center justify-center gap-1 text-xs">
-            <Calendar className="size-3" />
+            <Calendar className="text-fitness-exercise size-3" />
             {t('years')}
           </p>
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums">
@@ -104,7 +111,7 @@ export function ProfileCard({ summary }: ProfileCardProps) {
         </div>
         <div>
           <p className="text-muted-foreground flex items-center justify-center gap-1 text-xs">
-            <Clock className="size-3" />
+            <Clock className="text-fitness-stand size-3" />
             {locale === 'zh' ? '时间' : 'Time'}
           </p>
           <p className="mt-0.5 font-mono text-lg font-bold tabular-nums">
@@ -115,7 +122,7 @@ export function ProfileCard({ summary }: ProfileCardProps) {
 
       {/* Latest Activity */}
       {latest && (
-        <div className="border-border mt-4 border-t pt-4">
+        <div className="border-border mt-3 border-t pt-3">
           <p className="text-muted-foreground mb-1 text-xs">
             {locale === 'zh' ? '最近活动' : 'Latest Activity'}
           </p>

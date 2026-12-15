@@ -4,21 +4,6 @@ const IS_IMPERIAL = import.meta.env.VITE_USE_IMPERIAL === 'true';
 export const M_TO_DIST = IS_IMPERIAL ? 1609.344 : 1000;
 export const DIST_UNIT = IS_IMPERIAL ? 'mi' : 'km';
 
-export const isRunActivity = (activity: Activity): boolean => {
-  const type = activity.type?.toLowerCase();
-  return (
-    !type ||
-    type === 'run' ||
-    type === 'running' ||
-    type === 'trailrun' ||
-    type === 'virtualrun' ||
-    type === 'walking' ||
-    type === 'walk' ||
-    type === 'hiking' ||
-    type === 'hike'
-  );
-};
-
 export interface YearTargetStat {
   year: number;
   targetDistance: number;
@@ -44,7 +29,6 @@ export interface YearTargetStat {
   activeRunDays: number;
   completionDate?: string;
   estimatedGoalDate?: string;
-  motivationMessage: string;
 }
 
 export const isLeapYear = (year: number): boolean => {
@@ -86,9 +70,7 @@ export const calculateYearTargetStat = (
   const yearActivities = activities
     .filter(
       (a) =>
-        a.start_date_local &&
-        a.start_date_local.slice(0, 4) === targetYearStr &&
-        isRunActivity(a)
+        a.start_date_local && a.start_date_local.slice(0, 4) === targetYearStr
     )
     .sort((a, b) => {
       return (
@@ -154,21 +136,6 @@ export const calculateYearTargetStat = (
     }
   }
 
-  let motivationMessage: string;
-  if (isPastYear) {
-    if (isCompleted) {
-      motivationMessage = `${targetYear} 年度 KPI 挑战圆满达成！累计跑量超出目标 ${(completedDistance - targetDistance).toFixed(1)} KM。`;
-    } else {
-      motivationMessage = `${targetYear} 年度已结算，完成度 ${progressRate.toFixed(1)}%，新的一年继续向前！`;
-    }
-  } else if (isCompleted) {
-    motivationMessage = `太棒了！已提前达成 ${targetYear} 年度 ${targetDistance} KM 目标，达成日期：${completionDate || '已完成'}！`;
-  } else if (isAhead) {
-    motivationMessage = `节奏极佳！当前跑量超前时间进度 ${Math.abs(scheduleDiff).toFixed(1)} KM，保持状态预计将在 ${estimatedGoalDate || '年底前'} 提前达成！`;
-  } else {
-    motivationMessage = `当前跑量略落后时间进度 ${Math.abs(scheduleDiff).toFixed(1)} KM，接下来每日保持约 ${requiredDailyDistance.toFixed(1)} KM 即可如期达标！`;
-  }
-
   return {
     year: targetYear,
     targetDistance,
@@ -194,6 +161,5 @@ export const calculateYearTargetStat = (
     activeRunDays,
     completionDate,
     estimatedGoalDate,
-    motivationMessage,
   };
 };

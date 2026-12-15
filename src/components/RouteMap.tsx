@@ -1,199 +1,308 @@
 import { useEffect, useMemo, useRef } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import * as polyline from '@mapbox/polyline';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import type { Activity } from '@/types';
-import { MAPBOX_TOKEN } from '@/config';
-import { useYearRoutes } from '@/hooks/useActivities';
+import { getMapStyleUrl } from '@/config';
+import {
+  applyChineseMapLabels,
+  collapseMapAttribution,
+} from '@/utils/mapStyle';
+import {
+  formatDuration,
+  formatPace,
+  useYearRoutes,
+} from '@/hooks/useActivities';
+import { useLocale } from '@/hooks/useLocale';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
 interface RouteMapProps {
   activities: Activity[];
+  availableYears: number[];
   activeYear: number;
+  selectedYear?: number | null;
   selectedActivity?: Activity | null;
   dark?: boolean;
   onClearSelection?: () => void;
 }
 
+const MAX_OVERVIEW_POINTS = 72;
+const EMPTY_FC = {
+  type: 'FeatureCollection' as const,
+  features: [],
+};
+const overviewCoordsCache = new Map<number, [number, number][]>();
+const fullCoordsCache = new Map<number, [number, number][]>();
+
+function getFullCoords(runId: number, poly: string): [number, number][] {
+  const cached = fullCoordsCache.get(runId);
+  if (cached) return cached;
+  const coords = polyline
+    .decode(poly)
+    .map(([lat, lng]): [number, number] => [lng, lat]);
+  fullCoordsCache.set(runId, coords);
+  return coords;
+}
+
+function getOverviewCoords(runId: number, poly: string): [number, number][] {
+  const cached = overviewCoordsCache.get(runId);
+  if (cached) return cached;
+  const full = getFullCoords(runId, poly);
+  if (full.length <= MAX_OVERVIEW_POINTS) {
+    overviewCoordsCache.set(runId, full);
+    return full;
+  }
+  const simplified: [number, number][] = [];
+  const step = (full.length - 1) / (MAX_OVERVIEW_POINTS - 1);
+  for (let i = 0; i < MAX_OVERVIEW_POINTS - 1; i++) {
+    simplified.push(full[Math.round(i * step)]);
+  }
+  simplified.push(full[full.length - 1]);
+  overviewCoordsCache.set(runId, simplified);
+  return simplified;
+}
+
+function upsertLineLayer(
+  m: maplibregl.Map,
+  sourceId: string,
+  layerId: string,
+  data: Parameters<maplibregl.GeoJSONSource['setData']>[0],
+  paint: maplibregl.LineLayerSpecification['paint']
+) {
+  const existing = m.getSource(sourceId) as
+    maplibregl.GeoJSONSource | undefined;
+  if (existing) {
+    existing.setData(data);
+    if (m.getLayer(layerId) && paint) {
+      for (const [prop, val] of Object.entries(paint)) {
+        m.setPaintProperty(layerId, prop, val);
+      }
+    }
+    return;
+  }
+  m.addSource(sourceId, { type: 'geojson', data });
+  m.addLayer({ id: layerId, type: 'line', source: sourceId, paint });
+}
+
 export function RouteMap({
   activities,
+  availableYears,
   activeYear,
+  selectedYear,
   selectedActivity,
   dark,
   onClearSelection,
 }: RouteMapProps) {
+  const { locale } = useLocale();
   const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<mapboxgl.Map | null>(null);
+  const map = useRef<maplibregl.Map | null>(null);
 
   const isDark = dark !== false;
-  const style = isDark
-    ? 'mapbox://styles/mapbox/dark-v11'
-    : 'mapbox://styles/mapbox/light-v11';
+  const style = getMapStyleUrl(isDark);
+  const appliedStyleRef = useRef(style);
+  const styleReadyRef = useRef(false);
+  const isChineseRef = useRef(locale === 'zh');
 
   const routeYears = useMemo(() => {
     if (selectedActivity) {
       return [new Date(selectedActivity.start_date_local).getFullYear()];
     }
-    return [activeYear];
-  }, [selectedActivity, activeYear]);
+    if (selectedYear === null) {
+      return availableYears;
+    }
+    return [selectedYear ?? activeYear];
+  }, [selectedActivity, selectedYear, activeYear, availableYears]);
 
   const { routes, loading } = useYearRoutes(routeYears);
 
-  function updateRoutes() {
-    if (!map.current) return;
+  const updateRoutesRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    updateRoutesRef.current = () => {
+      const m = map.current;
+      if (!m || loading) return;
 
-    if (map.current.getLayer('routes')) map.current.removeLayer('routes');
-    if (map.current.getSource('routes')) map.current.removeSource('routes');
-    if (map.current.getLayer('selected')) map.current.removeLayer('selected');
-    if (map.current.getSource('selected')) map.current.removeSource('selected');
+      if (selectedActivity) {
+        const poly =
+          selectedActivity.summary_polyline ??
+          routes[String(selectedActivity.run_id)];
+        if (!poly) return;
 
-    if (selectedActivity) {
-      const poly =
-        selectedActivity.summary_polyline ??
-        routes[String(selectedActivity.run_id)];
-      if (!poly) return;
-
-      const coords = polyline.decode(poly).map(([lat, lng]) => [lng, lat]);
-
-      map.current.addSource('selected', {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          properties: {},
-          geometry: { type: 'LineString', coordinates: coords },
-        },
-      });
-
-      map.current.addLayer({
-        id: 'selected',
-        type: 'line',
-        source: 'selected',
-        paint: {
-          'line-color': isDark ? '#60a5fa' : '#2563eb',
-          'line-width': 3,
-          'line-opacity': 0.9,
-        },
-      });
-
-      const bounds = new mapboxgl.LngLatBounds();
-      for (const c of coords) bounds.extend(c as [number, number]);
-      map.current.fitBounds(bounds, { padding: 50, maxZoom: 14 });
-      return;
-    }
-
-    const features = activities
-      .map((a) => {
-        const poly = a.summary_polyline ?? routes[String(a.run_id)];
-        if (!poly) return null;
-        const coords = polyline.decode(poly).map(([lat, lng]) => [lng, lat]);
-        return {
-          type: 'Feature' as const,
-          properties: { type: a.type },
-          geometry: {
-            type: 'LineString' as const,
-            coordinates: coords,
+        const coords = getFullCoords(selectedActivity.run_id, poly);
+        upsertLineLayer(m, 'routes', 'routes', EMPTY_FC, {
+          'line-color': isDark ? '#3b82f6' : '#2563eb',
+          'line-width': 1.8,
+          'line-opacity': 0.68,
+        });
+        upsertLineLayer(
+          m,
+          'selected',
+          'selected',
+          {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: coords },
           },
-        };
-      })
-      .filter((f): f is NonNullable<typeof f> => f !== null);
+          {
+            'line-color': isDark ? '#60a5fa' : '#2563eb',
+            'line-width': 3.5,
+            'line-opacity': 0.95,
+          }
+        );
 
-    if (features.length === 0) return;
-
-    map.current.addSource('routes', {
-      type: 'geojson',
-      data: {
-        type: 'FeatureCollection',
-        features,
-      },
-    });
-
-    map.current.addLayer({
-      id: 'routes',
-      type: 'line',
-      source: 'routes',
-      paint: {
-        'line-color': isDark ? '#3b82f6' : '#2563eb',
-        'line-width': 1.5,
-        'line-opacity': 0.65,
-      },
-    });
-
-    const allCoords: [number, number][] = [];
-    for (const f of features) {
-      if (f.geometry.coordinates.length > 0) {
-        allCoords.push(f.geometry.coordinates[0] as [number, number]);
+        const bounds = new maplibregl.LngLatBounds();
+        for (const c of coords) bounds.extend(c);
+        m.fitBounds(bounds, { padding: 60, maxZoom: 14, duration: 350 });
+        return;
       }
-    }
 
-    if (allCoords.length === 0) return;
+      upsertLineLayer(m, 'selected', 'selected', EMPTY_FC, {
+        'line-color': isDark ? '#60a5fa' : '#2563eb',
+        'line-width': 3.5,
+        'line-opacity': 0.95,
+      });
 
-    const trimPct = 0.1;
-    const trimCount = Math.floor(allCoords.length * trimPct);
+      const features = activities
+        .map((a) => {
+          const poly = a.summary_polyline ?? routes[String(a.run_id)];
+          if (!poly) return null;
+          const coords = getOverviewCoords(a.run_id, poly);
+          return {
+            type: 'Feature' as const,
+            properties: { type: a.type },
+            geometry: {
+              type: 'LineString' as const,
+              coordinates: coords,
+            },
+          };
+        })
+        .filter((f): f is NonNullable<typeof f> => f !== null);
 
-    const lngs = allCoords.map((c) => c[0]).sort((a, b) => a - b);
-    const lats = allCoords.map((c) => c[1]).sort((a, b) => a - b);
+      upsertLineLayer(
+        m,
+        'routes',
+        'routes',
+        {
+          type: 'FeatureCollection',
+          features,
+        },
+        {
+          'line-color': isDark ? '#3b82f6' : '#2563eb',
+          'line-width': 1.8,
+          'line-opacity': 0.68,
+        }
+      );
 
-    const bounds = new mapboxgl.LngLatBounds(
-      [lngs[trimCount], lats[trimCount]],
-      [lngs[lngs.length - 1 - trimCount], lats[lats.length - 1 - trimCount]]
-    );
+      if (features.length === 0) return;
 
-    map.current.fitBounds(bounds, { padding: 30, maxZoom: 13 });
-  }
+      const allCoords: [number, number][] = [];
+      for (const f of features) {
+        if (f.geometry.coordinates.length > 0) {
+          allCoords.push(f.geometry.coordinates[0]);
+        }
+      }
+
+      if (allCoords.length === 0) return;
+
+      const trimPct = 0.1;
+      const trimCount = Math.floor(allCoords.length * trimPct);
+
+      const lngs = allCoords.map((c) => c[0]).sort((a, b) => a - b);
+      const lats = allCoords.map((c) => c[1]).sort((a, b) => a - b);
+
+      const bounds = new maplibregl.LngLatBounds(
+        [lngs[trimCount], lats[trimCount]],
+        [lngs[lngs.length - 1 - trimCount], lats[lats.length - 1 - trimCount]]
+      );
+
+      m.fitBounds(bounds, { padding: 40, maxZoom: 13, duration: 350 });
+    };
+  });
+
+  useEffect(() => {
+    isChineseRef.current = locale === 'zh';
+  });
 
   useEffect(() => {
     if (!mapContainer.current) return;
 
-    if (map.current) {
-      map.current.setStyle(style);
-      return;
-    }
-
-    mapboxgl.accessToken = MAPBOX_TOKEN;
-    map.current = new mapboxgl.Map({
+    styleReadyRef.current = false;
+    const m = new maplibregl.Map({
       container: mapContainer.current,
-      style,
+      style: appliedStyleRef.current,
       center: [121.4, 31.2],
       zoom: 10,
+      attributionControl: { compact: true },
     });
+    map.current = m;
 
-    map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    map.current.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+    m.addControl(new maplibregl.NavigationControl(), 'top-right');
+    m.addControl(new maplibregl.FullscreenControl(), 'top-right');
 
-    map.current.on('style.load', () => {
-      updateRoutes();
+    m.on('style.load', () => {
+      if (isChineseRef.current) {
+        applyChineseMapLabels(m);
+      }
+      collapseMapAttribution(m);
+      styleReadyRef.current = true;
+      updateRoutesRef.current();
     });
 
     return () => {
-      map.current?.remove();
+      m.remove();
       map.current = null;
+      styleReadyRef.current = false;
     };
-  }, [dark]);
+  }, []);
 
   useEffect(() => {
-    if (map.current?.isStyleLoaded()) {
-      updateRoutes();
-    } else {
-      map.current?.once('style.load', () => updateRoutes());
+    if (appliedStyleRef.current === style) return;
+    appliedStyleRef.current = style;
+    styleReadyRef.current = false;
+    map.current?.setStyle(style);
+  }, [style]);
+
+  useEffect(() => {
+    if (styleReadyRef.current) {
+      updateRoutesRef.current();
     }
-  }, [activities, selectedActivity, routes]);
+  }, [activities, selectedActivity, routes, loading]);
 
   return (
-    <Card className="relative h-[280px] gap-0 overflow-hidden p-0">
+    <Card className="relative h-[360px] gap-0 overflow-hidden p-0 sm:h-[460px] lg:h-[560px]">
       {selectedActivity && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={onClearSelection}
-          className="absolute top-3 left-3 z-10 h-8 gap-1.5 shadow-md"
-        >
-          <ArrowLeft className="size-3.5" />
-          Overview
-        </Button>
+        <div className="glass-thick absolute top-3 left-3 z-10 max-w-[calc(100%-4.5rem)] rounded-2xl border px-3.5 py-2.5">
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onClearSelection}
+              className="text-primary hover:text-primary -ml-1.5 h-6 gap-1 px-1.5 text-xs"
+            >
+              <ArrowLeft className="size-3.5" />
+              {locale === 'zh' ? '返回总览' : 'Overview'}
+            </Button>
+            <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+              {selectedActivity.start_date_local.slice(0, 10)}
+            </span>
+          </div>
+          <p className="truncate text-sm font-semibold">
+            {selectedActivity.name || (locale === 'zh' ? '跑步' : 'Run')}
+          </p>
+          <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs tabular-nums">
+            <span className="text-primary font-bold">
+              {(selectedActivity.distance / 1000).toFixed(2)} km
+            </span>
+            <span>{formatDuration(selectedActivity.moving_time)}</span>
+            {selectedActivity.average_speed > 0 && (
+              <span>{formatPace(selectedActivity.average_speed)}/km</span>
+            )}
+          </div>
+        </div>
       )}
+
       {loading && (
         <div className="bg-background/80 text-muted-foreground pointer-events-none absolute top-3 right-12 z-10 flex items-center gap-1 rounded-md px-2 py-1 text-[11px] shadow-xs backdrop-blur-xs">
           <Loader2 className="size-3 animate-spin" />

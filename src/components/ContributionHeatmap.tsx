@@ -41,7 +41,8 @@ function toDisplayType(type: string): 'Run' | 'Ride' | 'Hike' | 'Training' {
 }
 
 function getColorByIntensity(ratio: number): string {
-  if (ratio <= 0) return 'var(--muted)';
+  if (ratio <= 0)
+    return 'color-mix(in srgb, var(--foreground) 8%, transparent)';
   const level = Math.ceil(Math.min(ratio, 1) * BLUE_PALETTE.length);
   return BLUE_PALETTE[level - 1] ?? BLUE_PALETTE[0];
 }
@@ -73,7 +74,18 @@ export function ContributionHeatmap({
     Math.min(MAX_VISIBLE_YEARS - 1, allYears.length - 1)
   );
   const captureRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    if (selectedYear === new Date().getFullYear()) {
+      el.scrollLeft = el.scrollWidth;
+    } else {
+      el.scrollLeft = 0;
+    }
+  }, [selectedYear]);
 
   const isAll = filter === 'all';
 
@@ -135,16 +147,19 @@ export function ContributionHeatmap({
 
     const maxVal = Math.max(...dayMap.values(), 1);
 
-    const startDate = new Date(yr, 0, 1);
-    const startDay = startDate.getDay();
-    const grid: {
+    type DayCell = {
       date: string;
       distance: number;
       timeSecs: number;
       activities: Activity[];
       domType: string;
       typeRatio: number;
-    }[][] = [];
+    };
+
+    const startDate = new Date(yr, 0, 1);
+    const startDay = (startDate.getDay() + 6) % 7;
+    const grid: (DayCell | null)[][] =
+      startDay > 0 ? [Array<DayCell | null>(startDay).fill(null)] : [];
     const monthPositions: { label: string; weekIdx: number }[] = [];
     let currentMonth = -1;
     const totalDays =
@@ -204,8 +219,8 @@ export function ContributionHeatmap({
 
   const dayLabels =
     locale === 'zh'
-      ? ['', '一', '', '三', '', '五', '']
-      : ['', 'M', '', 'W', '', 'F', ''];
+      ? ['一', '', '三', '', '五', '', '日']
+      : ['M', '', 'W', '', 'F', '', 'S'];
 
   const heatmapTitle =
     filter === 'Run'
@@ -246,12 +261,11 @@ export function ContributionHeatmap({
 
       await new Promise((resolve) => requestAnimationFrame(resolve));
 
-      const computedBg = getComputedStyle(el).backgroundColor;
+      const solidBg = document.documentElement.classList.contains('dark')
+        ? '#16181d'
+        : '#ffffff';
       const dataUrl = await toPng(el, {
-        backgroundColor:
-          computedBg === 'rgba(0, 0, 0, 0)' || computedBg === 'transparent'
-            ? '#ffffff'
-            : computedBg,
+        backgroundColor: solidBg,
         pixelRatio: 2,
         filter: (node) =>
           !(
@@ -283,8 +297,15 @@ export function ContributionHeatmap({
     return { count, distance, time };
   }, [yearData, selectedYear]);
 
+  const footerStats =
+    selectedYear === 'all'
+      ? allStats
+        ? { ...allStats, pace: 0 }
+        : null
+      : (yearData[0]?.stats ?? null);
+
   return (
-    <Card ref={captureRef} className="gap-0 overflow-x-auto p-5">
+    <Card ref={captureRef} className="gap-0 p-4 sm:p-5">
       <style>{`
         @keyframes fadeSlideIn {
           from { opacity: 0; transform: translateY(8px); }
@@ -408,146 +429,164 @@ export function ContributionHeatmap({
                 </span>
               </div>
             )}
-            <div className="ml-5 flex">
-              {monthPositions.map((m, i) => {
-                const nextStart = monthPositions[i + 1]?.weekIdx ?? grid.length;
-                const span = nextStart - m.weekIdx;
-                return (
+            <div className="flex">
+              {/* Pinned weekday labels */}
+              <div className="mr-1.5 flex w-4 shrink-0 flex-col">
+                <div className="h-4" aria-hidden="true" />
+                <div className="relative mt-1 flex-1">
+                  <div className="absolute inset-0 grid grid-rows-7 gap-[3px]">
+                    {dayLabels.map((d, i) => (
+                      <div
+                        key={i}
+                        className="text-muted-foreground flex items-center justify-center text-[10px] leading-none"
+                      >
+                        {d}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Scrollable months + 53-week grid */}
+              <div
+                ref={idx === 0 ? scrollContainerRef : undefined}
+                className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                <div className="min-w-[720px]">
                   <div
-                    key={i}
-                    className="text-muted-foreground text-xs"
+                    className="grid h-4 gap-[3px]"
                     style={{
-                      width: `${span * 14}px`,
-                      minWidth: `${span * 14}px`,
+                      gridTemplateColumns: `repeat(${grid.length}, minmax(0, 1fr))`,
                     }}
                   >
-                    {locale === 'zh'
-                      ? `${m.label}月`
-                      : [
-                          'Jan',
-                          'Feb',
-                          'Mar',
-                          'Apr',
-                          'May',
-                          'Jun',
-                          'Jul',
-                          'Aug',
-                          'Sep',
-                          'Oct',
-                          'Nov',
-                          'Dec',
-                        ][Number(m.label) - 1]}
+                    {monthPositions.map((m, i) => {
+                      const nextStart =
+                        monthPositions[i + 1]?.weekIdx ?? grid.length;
+                      const span = nextStart - m.weekIdx;
+                      return (
+                        <div
+                          key={i}
+                          className="text-muted-foreground truncate text-xs leading-4"
+                          style={{
+                            gridColumn: `${m.weekIdx + 1} / span ${span}`,
+                          }}
+                        >
+                          {locale === 'zh'
+                            ? `${m.label}月`
+                            : [
+                                'Jan',
+                                'Feb',
+                                'Mar',
+                                'Apr',
+                                'May',
+                                'Jun',
+                                'Jul',
+                                'Aug',
+                                'Sep',
+                                'Oct',
+                                'Nov',
+                                'Dec',
+                              ][Number(m.label) - 1]}
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
-            <div className="mt-1 flex gap-[3px]">
-              <div className="mr-1 flex flex-col gap-[3px]">
-                {dayLabels.map((d, i) => (
                   <div
-                    key={i}
-                    className="text-muted-foreground flex h-3 w-3 items-center justify-center text-[10px]"
+                    className="mt-1 grid gap-[3px]"
+                    style={{
+                      gridTemplateColumns: `repeat(${grid.length}, minmax(0, 1fr))`,
+                    }}
                   >
-                    {d}
+                    {grid.map((week, wi) => (
+                      <div key={wi} className="grid grid-rows-7 gap-[3px]">
+                        {week.map((day, di) => {
+                          if (!day) {
+                            return (
+                              <div key={di} className="aspect-square w-full" />
+                            );
+                          }
+                          const ratio =
+                            day.distance === 0
+                              ? 0
+                              : isAll
+                                ? day.typeRatio
+                                : day.distance / max;
+                          const bgColor = getColorByIntensity(ratio);
+                          const titleText =
+                            day.activities.length === 0
+                              ? day.date
+                              : day.domType === 'Training'
+                                ? `${day.date}: ${Math.round(day.timeSecs / 60)}min`
+                                : `${day.date}: ${(day.activities.reduce((s, a) => s + a.distance, 0) / 1000).toFixed(1)} km`;
+                          return (
+                            <div
+                              key={di}
+                              className="hover:ring-muted-foreground aspect-square w-full cursor-pointer rounded-[3px] transition-colors hover:ring-1"
+                              style={{ backgroundColor: bgColor }}
+                              title={titleText}
+                              onClick={() => {
+                                if (day.activities.length > 0)
+                                  onSelectActivity?.(day.activities[0]);
+                              }}
+                            />
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              {grid.map((week, wi) => (
-                <div key={wi} className="flex flex-col gap-[3px]">
-                  {week.map((day, di) => {
-                    const ratio =
-                      day.distance === 0
-                        ? 0
-                        : isAll
-                          ? day.typeRatio
-                          : day.distance / max;
-                    const bgColor = getColorByIntensity(ratio);
-                    const titleText =
-                      day.activities.length === 0
-                        ? day.date
-                        : day.domType === 'Training'
-                          ? `${day.date}: ${Math.round(day.timeSecs / 60)}min`
-                          : `${day.date}: ${(day.activities.reduce((s, a) => s + a.distance, 0) / 1000).toFixed(1)} km`;
-                    return (
-                      <div
-                        key={di}
-                        className="hover:ring-muted-foreground h-3 w-3 cursor-pointer rounded-sm transition-colors hover:ring-1"
-                        style={{ backgroundColor: bgColor }}
-                        title={titleText}
-                        onClick={() => {
-                          if (day.activities.length > 0)
-                            onSelectActivity?.(day.activities[0]);
-                        }}
-                      />
-                    );
-                  })}
                 </div>
-              ))}
+              </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Unified Blue Legend */}
-      <div className="mt-3 flex items-center gap-1.5">
-        <span className="text-muted-foreground text-xs">{t('less')}</span>
-        <div
-          className="h-3 w-3 rounded-sm"
-          style={{ backgroundColor: 'var(--muted)' }}
-        />
-        {BLUE_PALETTE.map((c, i) => (
+      {/* Footer: Legend (bottom-left) + Stats (bottom-right) */}
+      <div className="border-border mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4">
+        <div className="flex items-center gap-1.5">
+          <span className="text-muted-foreground text-xs">{t('less')}</span>
           <div
-            key={i}
-            className="h-3 w-3 rounded-sm"
-            style={{ backgroundColor: c }}
+            className="h-3 w-3 rounded-[3px]"
+            style={{
+              backgroundColor:
+                'color-mix(in srgb, var(--foreground) 8%, transparent)',
+            }}
           />
-        ))}
-        <span className="text-muted-foreground text-xs">{t('more')}</span>
-      </div>
+          {BLUE_PALETTE.map((c, i) => (
+            <div
+              key={i}
+              className="h-3 w-3 rounded-[3px]"
+              style={{ backgroundColor: c }}
+            />
+          ))}
+          <span className="text-muted-foreground text-xs">{t('more')}</span>
+        </div>
 
-      {/* Stats row */}
-      {selectedYear === 'all'
-        ? allStats && (
-            <div className="border-border text-muted-foreground mt-4 flex items-center justify-end gap-4 border-t pt-4 text-sm tabular-nums">
-              <span className="text-muted-foreground mr-auto text-xs">
-                {locale === 'zh' ? '全部年份汇总' : 'All-time total'}
-              </span>
-              <span className="flex items-center gap-1 font-mono">
-                <Zap className="text-primary size-3.5" />
-                {allStats.count} {locale === 'zh' ? '次' : 'sessions'}
-              </span>
-              <span className="flex items-center gap-1 font-mono">
-                <Clock className="size-3.5" />
-                {(allStats.time / 3600).toFixed(0)}h
-              </span>
-              <span className="flex items-center gap-1 font-mono">
-                <TrendingUp className="size-3.5" />
-                {formatDistance(allStats.distance)} km
-              </span>
-            </div>
-          )
-        : yearData[0] && (
-            <div className="border-border text-muted-foreground mt-4 flex items-center justify-end gap-4 border-t pt-4 text-sm tabular-nums">
-              <span className="flex items-center gap-1 font-mono">
-                <Zap className="text-primary size-3.5" />
-                {yearData[0].stats.count} {locale === 'zh' ? '次' : 'sessions'}
-              </span>
-              <span className="flex items-center gap-1 font-mono">
-                <Clock className="size-3.5" />
-                {(yearData[0].stats.time / 3600).toFixed(0)}h
-              </span>
-              <span className="flex items-center gap-1 font-mono">
-                <TrendingUp className="size-3.5" />
-                {formatDistance(yearData[0].stats.distance)} km
-              </span>
-              {filter === 'Run' && yearData[0].stats.pace > 0 && (
+        {footerStats && (
+          <div className="text-muted-foreground ml-auto flex items-center gap-4 text-sm tabular-nums">
+            <span className="flex items-center gap-1 font-mono">
+              <Zap className="text-primary size-3.5" />
+              {footerStats.count} {locale === 'zh' ? '次' : 'sessions'}
+            </span>
+            <span className="flex items-center gap-1 font-mono">
+              <Clock className="size-3.5" />
+              {(footerStats.time / 3600).toFixed(0)}h
+            </span>
+            <span className="flex items-center gap-1 font-mono">
+              <TrendingUp className="size-3.5" />
+              {formatDistance(footerStats.distance)} km
+            </span>
+            {selectedYear !== 'all' &&
+              filter === 'Run' &&
+              footerStats.pace > 0 && (
                 <span className="flex items-center gap-1 font-mono">
                   <Gauge className="size-3.5" />
-                  {formatPace(yearData[0].stats.pace)}
+                  {formatPace(footerStats.pace)}
                 </span>
               )}
-            </div>
-          )}
+          </div>
+        )}
+      </div>
     </Card>
   );
 }

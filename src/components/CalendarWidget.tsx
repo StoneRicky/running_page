@@ -10,11 +10,13 @@ import { cn } from '@/lib/utils';
 interface CalendarWidgetProps {
   activities: Activity[];
   onSelectActivity: (activity: Activity | null) => void;
+  onEnsureYears?: (years: number[]) => void;
 }
 
 export function CalendarWidget({
   activities,
   onSelectActivity,
+  onEnsureYears,
 }: CalendarWidgetProps) {
   const { t } = useLocale();
   const now = new Date();
@@ -61,15 +63,23 @@ export function CalendarWidget({
 
   const prevMonth = () => {
     if (viewMonth === 0) {
-      setViewYear(viewYear - 1);
+      const nextYear = viewYear - 1;
+      setViewYear(nextYear);
       setViewMonth(11);
-    } else setViewMonth(viewMonth - 1);
+      onEnsureYears?.([nextYear]);
+    } else {
+      setViewMonth(viewMonth - 1);
+    }
   };
   const nextMonth = () => {
     if (viewMonth === 11) {
-      setViewYear(viewYear + 1);
+      const nextYear = viewYear + 1;
+      setViewYear(nextYear);
       setViewMonth(0);
-    } else setViewMonth(viewMonth + 1);
+      onEnsureYears?.([nextYear]);
+    } else {
+      setViewMonth(viewMonth + 1);
+    }
   };
 
   const getCircleSize = (dist: number): number => {

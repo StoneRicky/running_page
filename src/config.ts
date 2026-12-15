@@ -18,7 +18,11 @@ interface AppConfig {
   theme: 'light' | 'dark' | 'system';
   goals: Record<string, GoalConfig>;
   avatar?: string;
-  mapbox_token?: string;
+  blog_url?: string;
+  github_url?: string;
+  maptiler_key?: string;
+  map_style_light?: string;
+  map_style_dark?: string;
 }
 
 const config = rawConfig as unknown as AppConfig;
@@ -34,5 +38,14 @@ export const DEFAULT_GOAL: GoalConfig = GOALS.all ?? {
   unit: 'distance',
 };
 export const AVATAR: string = config.avatar ?? '';
-export const MAPBOX_TOKEN: string =
-  import.meta.env.VITE_MAPBOX_TOKEN || config.mapbox_token || '';
+export const BLOG_URL: string = config.blog_url ?? '';
+export const GITHUB_URL: string = config.github_url ?? '';
+export const MAPTILER_KEY: string =
+  import.meta.env.VITE_MAPTILER_KEY || config.maptiler_key || '';
+export const MAP_STYLE_LIGHT: string = config.map_style_light ?? '';
+export const MAP_STYLE_DARK: string = config.map_style_dark ?? '';
+
+export function getMapStyleUrl(isDark: boolean): string {
+  const baseUrl = isDark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
+  return `${baseUrl}?key=${MAPTILER_KEY}`;
+}

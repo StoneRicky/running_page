@@ -92,6 +92,17 @@ PB_DISTANCES = [
     ("Marathon", 41.0, 44.0),
 ]
 
+ALLOWED_ACTIVITY_TYPES = {
+    "run",
+    "running",
+    "trailrun",
+    "virtualrun",
+    "walk",
+    "walking",
+    "hike",
+    "hiking",
+}
+
 
 def parse_moving_time(time_str: str | None) -> int:
     if not time_str:
@@ -152,14 +163,6 @@ def extract_country(loc: str | None) -> str | None:
     return "中国"
 
 
-def get_week_key(dt: datetime) -> str:
-    year_start = datetime(dt.year, 1, 1)
-    # Match JS getDay(): Sun=0, Mon=1..Sat=6
-    start_js_day = (year_start.weekday() + 1) % 7
-    week_num = ((dt - year_start).days + start_js_day) // 7
-    return f"{dt.year}-{week_num}"
-
-
 def to_meta(act: dict) -> dict:
     poly = act.get("summary_polyline") or ""
     meta = {k: v for k, v in act.items() if k != "summary_polyline"}
@@ -209,44 +212,36 @@ def compute_streaks(activities: list[dict]) -> dict:
                 streak = 1
         longest_streak = max(longest_streak, streak)
 
-    week_set = set()
-    parsed_dts = []
+    week_mondays = set()
     for a in activities:
         s = a.get("start_date_local")
         if not s:
             continue
         dt = datetime.strptime(s[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
-        parsed_dts.append(dt)
-        week_set.add(get_week_key(dt))
+        week_mondays.add(dt.date() - timedelta(days=dt.weekday()))
 
+    today_monday = now.date() - timedelta(days=now.weekday())
     current_week_streak = 0
-    d_ptr = now
-    if get_week_key(d_ptr) not in week_set:
-        d_ptr = now - timedelta(days=7)
-    if get_week_key(d_ptr) in week_set:
-        seen = set()
-        while True:
-            key = get_week_key(d_ptr)
-            if key in week_set and key not in seen:
-                seen.add(key)
-                current_week_streak += 1
-                d_ptr -= timedelta(days=7)
-            else:
-                break
+    ptr = (
+        today_monday
+        if today_monday in week_mondays
+        else today_monday - timedelta(days=7)
+    )
+    while ptr in week_mondays:
+        current_week_streak += 1
+        ptr -= timedelta(days=7)
 
     longest_week_streak = 0
-    if parsed_dts:
-        earliest = min(parsed_dts)
-        latest = max(parsed_dts)
-        streak = 0
-        cursor = earliest
-        while cursor <= latest:
-            if get_week_key(cursor) in week_set:
+    if week_mondays:
+        sorted_mondays = sorted(week_mondays)
+        streak = 1
+        for i in range(1, len(sorted_mondays)):
+            if (sorted_mondays[i] - sorted_mondays[i - 1]).days == 7:
                 streak += 1
-                longest_week_streak = max(longest_week_streak, streak)
             else:
-                streak = 0
-            cursor += timedelta(days=7)
+                longest_week_streak = max(longest_week_streak, streak)
+                streak = 1
+        longest_week_streak = max(longest_week_streak, streak)
 
     return {
         "currentStreak": current_streak,
@@ -294,7 +289,11 @@ def write_json(path: Path, data: object) -> int:
 
 def export_frontend_data() -> None:
     generator = Generator(SQL_FILE)
-    activities = generator.load()
+    activities = [
+        a
+        for a in generator.load()
+        if (a.get("type") or "").strip().lower() in ALLOWED_ACTIVITY_TYPES
+    ]
 
     data_dir = ROOT_DIR / "public" / "data"
     activities_dir = data_dir / "activities"

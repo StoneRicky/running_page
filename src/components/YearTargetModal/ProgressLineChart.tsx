@@ -9,7 +9,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import type { Activity } from '@/types';
-import { DIST_UNIT, M_TO_DIST, isRunActivity } from '@/utils/yearTargetUtils';
+import { DIST_UNIT, M_TO_DIST } from '@/utils/yearTargetUtils';
 import { cn } from '@/lib/utils';
 
 interface ProgressLineChartProps {
@@ -52,14 +52,14 @@ const CustomChartTooltip = ({ active, payload }: CustomTooltipProps) => {
       </div>
       <div className="my-1 flex items-center justify-between gap-3">
         <span className="bg-primary h-1.5 w-1.5 shrink-0 rounded-full" />
-        <span className="text-muted-foreground mr-auto">实际累计:</span>
+        <span className="text-muted-foreground mr-auto">实际累计</span>
         <span className="text-primary font-mono font-bold tabular-nums">
           {actual !== null ? `${actual.toFixed(1)} ${DIST_UNIT}` : '未到该日期'}
         </span>
       </div>
       <div className="my-1 flex items-center justify-between gap-3">
         <span className="bg-muted-foreground/60 h-1.5 w-1.5 shrink-0 rounded-full" />
-        <span className="text-muted-foreground mr-auto">基准目标:</span>
+        <span className="text-muted-foreground mr-auto">基准目标</span>
         <span className="text-foreground font-mono font-semibold tabular-nums">
           {expected.toFixed(1)} {DIST_UNIT}
         </span>
@@ -165,10 +165,7 @@ function ProgressLineChart({
 
     activities
       .filter(
-        (a) =>
-          a.start_date_local &&
-          a.start_date_local.slice(0, 4) === yearStr &&
-          isRunActivity(a)
+        (a) => a.start_date_local && a.start_date_local.slice(0, 4) === yearStr
       )
       .forEach((a) => {
         const datePart = a.start_date_local.slice(0, 10);
@@ -220,24 +217,22 @@ function ProgressLineChart({
   return (
     <div className="w-full">
       {/* Chart Legend Header */}
-      <div className="text-muted-foreground mb-2.5 flex items-center justify-between text-xs sm:text-sm">
+      <div className="text-muted-foreground mb-2.5 flex items-center justify-between gap-2 text-xs whitespace-nowrap sm:text-sm">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="border-muted-foreground inline-block h-[2px] w-3 border-t border-dashed" />
-            <span>参照线（理论进度）</span>
+            <span>理论进度</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="bg-primary inline-block h-[2.5px] w-3 rounded-full" />
-            <span className="text-primary font-semibold">
-              实际线（累计跑量）
-            </span>
+            <span className="text-primary font-semibold">实际累计</span>
           </div>
         </div>
-        <span className="text-xs">单位: {DIST_UNIT}</span>
+        <span className="text-xs">单位 {DIST_UNIT}</span>
       </div>
 
       {/* Recharts Container */}
-      <div className="animate-in fade-in-0 h-[230px] w-full min-w-0 duration-200">
+      <div className="animate-in fade-in-0 h-[250px] w-full min-w-0 duration-200 sm:h-[320px]">
         <ResponsiveContainer
           width="100%"
           height="100%"

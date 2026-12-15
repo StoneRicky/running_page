@@ -4,14 +4,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --background: oklch(0.985 0.002 247.839);
   --foreground: oklch(0.141 0.005 285.823);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.141 0.005 285.823);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.546 0.245 262.881);
+  --primary: #007aff;
   --primary-foreground: oklch(0.985 0.002 247.839);
   --secondary: oklch(0.967 0.003 264.542);
   --secondary-foreground: oklch(0.21 0.006 285.885);
@@ -23,12 +23,33 @@
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.905 0.008 264.531);
   --input: oklch(0.905 0.008 264.531);
-  --ring: oklch(0.546 0.245 262.881);
-  --chart-1: oklch(0.546 0.245 262.881);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.696 0.17 162.48);
-  --chart-4: oklch(0.769 0.188 70.08);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --ring: #007aff;
+  --chart-1: #007aff;
+  --chart-2: #32d5e8;
+  --chart-3: #28cd41;
+  --chart-4: #ff9500;
+  --chart-5: #fa114f;
+
+  /* Apple Materials (Light) */
+  --glass-regular-bg: rgba(255, 255, 255, 0.74);
+  --glass-regular-hover: rgba(255, 255, 255, 0.86);
+  --glass-thick-bg: rgba(255, 255, 255, 0.84);
+  --glass-thin-bg: rgba(255, 255, 255, 0.34);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.72);
+  --glass-shadow:
+    0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
+
+  /* Apple Fitness Semantic Colors (Light) */
+  --fitness-move: #fa114f;
+  --fitness-move-end: #ff5e7e;
+  --fitness-exercise: #28cd41;
+  --fitness-exercise-end: #7ae52a;
+  --fitness-stand: #00a8e8;
+  --fitness-stand-end: #32d5e8;
+  --fitness-streak: #ff9500;
+  --fitness-gold: #e59400;
+  --fitness-heart: #ff2d55;
 }
 
 .dark {
@@ -38,7 +59,7 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.182 0.007 285.885);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.623 0.214 259.815);
+  --primary: #0a84ff;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.252 0.01 285.885);
   --secondary-foreground: oklch(0.985 0 0);
@@ -50,12 +71,33 @@
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.623 0.214 259.815);
-  --chart-1: oklch(0.623 0.214 259.815);
-  --chart-2: oklch(0.707 0.165 254.624);
-  --chart-3: oklch(0.696 0.17 162.48);
-  --chart-4: oklch(0.769 0.188 70.08);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --ring: #0a84ff;
+  --chart-1: #0a84ff;
+  --chart-2: #5ce1e6;
+  --chart-3: #30d158;
+  --chart-4: #ff9f0a;
+  --chart-5: #ff2d55;
+
+  /* Apple Materials (Dark) */
+  --glass-regular-bg: rgba(24, 24, 28, 0.68);
+  --glass-regular-hover: rgba(34, 34, 40, 0.8);
+  --glass-thick-bg: rgba(24, 24, 28, 0.84);
+  --glass-thin-bg: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+  --glass-shadow:
+    0 2px 6px 0 rgba(0, 0, 0, 0.35), 0 1px 2px -1px rgba(0, 0, 0, 0.25);
+
+  /* Apple Fitness Semantic Colors (Dark) */
+  --fitness-move: #ff2d55;
+  --fitness-move-end: #ff6482;
+  --fitness-exercise: #30d158;
+  --fitness-exercise-end: #92e82a;
+  --fitness-stand: #00d2ff;
+  --fitness-stand-end: #5ce1e6;
+  --fitness-streak: #ff9f0a;
+  --fitness-gold: #ffd60a;
+  --fitness-heart: #ff375f;
 }
 
 @theme inline {
@@ -83,10 +125,44 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-fitness-move: var(--fitness-move);
+  --color-fitness-exercise: var(--fitness-exercise);
+  --color-fitness-stand: var(--fitness-stand);
+  --color-fitness-streak: var(--fitness-streak);
+  --color-fitness-gold: var(--fitness-gold);
+  --color-fitness-heart: var(--fitness-heart);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer components {
+  .glass-regular {
+    background-color: var(--glass-regular-bg);
+    border-color: var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+
+  .glass-regular-hover:hover {
+    background-color: var(--glass-regular-hover);
+  }
+
+  .glass-thick {
+    background-color: var(--glass-thick-bg);
+    border-color: var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+
+  .glass-thin {
+    background-color: var(--glass-thin-bg);
+    border-color: var(--glass-border);
+    box-shadow: var(--glass-highlight);
+  }
 }
 
 @layer base {
@@ -94,12 +170,85 @@
     @apply border-border outline-ring/50;
   }
 
+  html {
+    @apply bg-background;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply text-foreground bg-transparent antialiased;
     font-family:
       -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     transition:
       background-color 0.25s,
       color 0.25s;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(15, 23, 42, 0.22);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(15, 23, 42, 0.38);
+  }
+
+  .dark ::-webkit-scrollbar-thumb,
+  .dark::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover,
+  .dark::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.38);
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .recharts-wrapper,
+  .recharts-wrapper *,
+  .recharts-surface {
+    outline: none;
+  }
+
+  .recharts-wrapper {
+    user-select: none;
+  }
+}
+
+@supports (-moz-appearance: none) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15, 23, 42, 0.25) transparent;
+  }
+
+  html.dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  }
+}
+
+@media (max-width: 639px) {
+  .maplibregl-ctrl-group .maplibregl-ctrl-zoom-in,
+  .maplibregl-ctrl-group .maplibregl-ctrl-zoom-out {
+    display: none !important;
+  }
+
+  .maplibregl-ctrl-group .maplibregl-ctrl-compass {
+    border-top: 0;
   }
 }
