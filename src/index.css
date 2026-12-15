@@ -252,3 +252,19 @@
     border-top: 0;
   }
 }
+
+.maplibregl-pseudo-fullscreen {
+  height: 100dvh !important;
+  border-radius: 0 !important;
+  border-width: 0 !important;
+}
+
+.maplibregl-pseudo-fullscreen .maplibregl-ctrl-top-right,
+.maplibregl-pseudo-fullscreen .maplibregl-ctrl-top-left {
+  top: env(safe-area-inset-top);
+}
+
+.maplibregl-pseudo-fullscreen .maplibregl-ctrl-bottom-right,
+.maplibregl-pseudo-fullscreen .maplibregl-ctrl-bottom-left {
+  bottom: env(safe-area-inset-bottom);
+}

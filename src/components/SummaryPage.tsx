@@ -237,7 +237,7 @@ export function SummaryPage({
   });
 
   const { chartRows, tableRows, maxRowDistanceKm, kpi } = useMemo(() => {
-    let rows: PeriodRow[] = [];
+    let rows: PeriodRow[];
     let scopedActivities: Activity[] = [];
 
     if (dimension === 'year') {

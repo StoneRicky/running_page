@@ -16,7 +16,6 @@ import {
 } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 
 interface RouteMapProps {
   activities: Activity[];
@@ -96,8 +95,9 @@ export function RouteMap({
   onClearSelection,
 }: RouteMapProps) {
   const { locale } = useLocale();
-  const mapContainer = useRef<HTMLDivElement>(null);
-  const map = useRef<maplibregl.Map | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
 
   const isDark = dark !== false;
   const style = getMapStyleUrl(isDark);
@@ -120,7 +120,7 @@ export function RouteMap({
   const updateRoutesRef = useRef<() => void>(() => {});
   useEffect(() => {
     updateRoutesRef.current = () => {
-      const m = map.current;
+      const m = mapRef.current;
       if (!m || loading) return;
 
       if (selectedActivity) {
@@ -225,20 +225,25 @@ export function RouteMap({
   });
 
   useEffect(() => {
-    if (!mapContainer.current) return;
+    if (!mapContainerRef.current) return;
 
     styleReadyRef.current = false;
     const m = new maplibregl.Map({
-      container: mapContainer.current,
+      container: mapContainerRef.current,
       style: appliedStyleRef.current,
       center: [121.4, 31.2],
       zoom: 10,
       attributionControl: { compact: true },
     });
-    map.current = m;
+    mapRef.current = m;
 
     m.addControl(new maplibregl.NavigationControl(), 'top-right');
-    m.addControl(new maplibregl.FullscreenControl(), 'top-right');
+    m.addControl(
+      new maplibregl.FullscreenControl({
+        container: cardRef.current ?? undefined,
+      }),
+      'top-right'
+    );
 
     m.on('style.load', () => {
       if (isChineseRef.current) {
@@ -251,7 +256,7 @@ export function RouteMap({
 
     return () => {
       m.remove();
-      map.current = null;
+      mapRef.current = null;
       styleReadyRef.current = false;
     };
   }, []);
@@ -260,7 +265,7 @@ export function RouteMap({
     if (appliedStyleRef.current === style) return;
     appliedStyleRef.current = style;
     styleReadyRef.current = false;
-    map.current?.setStyle(style);
+    mapRef.current?.setStyle(style);
   }, [style]);
 
   useEffect(() => {
@@ -270,7 +275,10 @@ export function RouteMap({
   }, [activities, selectedActivity, routes, loading]);
 
   return (
-    <Card className="relative h-[360px] gap-0 overflow-hidden p-0 sm:h-[460px] lg:h-[560px]">
+    <div
+      ref={cardRef}
+      className="border-border bg-card relative h-[360px] overflow-hidden rounded-2xl border shadow-xs sm:h-[460px] lg:h-[560px]"
+    >
       {selectedActivity && (
         <div className="glass-thick absolute top-3 left-3 z-10 max-w-[calc(100%-4.5rem)] rounded-2xl border px-3.5 py-2.5">
           <div className="mb-1 flex items-center justify-between gap-3">
@@ -308,7 +316,7 @@ export function RouteMap({
           <Loader2 className="size-3 animate-spin" />
         </div>
       )}
-      <div ref={mapContainer} className="h-full w-full" />
-    </Card>
+      <div ref={mapContainerRef} className="h-full w-full" />
+    </div>
   );
 }
