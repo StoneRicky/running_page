@@ -274,9 +274,7 @@ def compute_personal_bests(activities: list[dict]) -> list[dict]:
             bests.append({"key": key, "time": 0, "activity": None})
         else:
             best_secs, best_act = min(matching, key=lambda x: x[0])
-            bests.append(
-                {"key": key, "time": best_secs, "activity": to_meta(best_act)}
-            )
+            bests.append({"key": key, "time": best_secs, "activity": to_meta(best_act)})
     return bests
 
 
@@ -375,9 +373,7 @@ def export_frontend_data() -> None:
     route_bytes_total = 0
 
     for yr in years:
-        meta_bytes_total += write_json(
-            activities_dir / f"{yr}.json", by_year_meta[yr]
-        )
+        meta_bytes_total += write_json(activities_dir / f"{yr}.json", by_year_meta[yr])
         route_bytes_total += write_json(
             routes_dir / f"{yr}.json", by_year_routes.get(yr, {})
         )
