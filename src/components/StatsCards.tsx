@@ -9,7 +9,7 @@ import {
   TrendingUp,
   Zap,
 } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { Activity, SportFilter, SummaryData } from '@/types';
 import { formatDistance, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
@@ -227,8 +227,13 @@ export function StatsCards({
   const goal = GOALS[filter] ?? DEFAULT_GOAL;
 
   // Current year stats (for yearly goal — 年份即目标)
-  const now = new Date();
-  const currentYear = year ?? now.getFullYear();
+  const [now] = useState(() => new Date());
+  const refDate = (() => {
+    if (!summary.exportedAt) return now;
+    const parsed = new Date(summary.exportedAt);
+    return Number.isNaN(parsed.getTime()) ? now : parsed;
+  })();
+  const currentYear = year ?? refDate.getFullYear();
   const yearlyTargetKm = currentYear;
   const yearGoalMeters = goal.unit === 'time' ? 0 : yearlyTargetKm * 1000;
   const monthGoalMeters = goal.unit === 'time' ? 0 : goal.monthly * 1000;
@@ -248,18 +253,21 @@ export function StatsCards({
     0
   );
 
-  // Last year same period comparison
-  const dayOfYear = Math.floor(
-    (now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / 86400000
+  // Last year same period comparison (aligned to refDate)
+  const isComparingCurrentYear = currentYear === refDate.getFullYear();
+  const lastYearCutoff = new Date(
+    currentYear - 1,
+    refDate.getMonth(),
+    refDate.getDate(),
+    refDate.getHours(),
+    refDate.getMinutes(),
+    refDate.getSeconds()
   );
   const lastYearActivities = allActivities.filter((a) => {
     const d = new Date(a.start_date_local);
     if (d.getFullYear() !== currentYear - 1) return false;
     if (filter !== 'all' && a.type !== filter) return false;
-    const aDayOfYear = Math.floor(
-      (d.getTime() - new Date(d.getFullYear(), 0, 1).getTime()) / 86400000
-    );
-    return aDayOfYear <= dayOfYear;
+    return isComparingCurrentYear ? d <= lastYearCutoff : true;
   });
   const lastYearDistance = lastYearActivities.reduce(
     (s, a) => s + a.distance,
@@ -274,12 +282,12 @@ export function StatsCards({
       ? yearSeconds - lastYearSeconds
       : yearDistance - lastYearDistance;
 
-  // Current month stats
+  // Current month stats (aligned to refDate)
   const monthActivities = allActivities.filter((a) => {
     const d = new Date(a.start_date_local);
     if (
-      d.getFullYear() !== now.getFullYear() ||
-      d.getMonth() !== now.getMonth()
+      d.getFullYear() !== refDate.getFullYear() ||
+      d.getMonth() !== refDate.getMonth()
     )
       return false;
     if (filter !== 'all' && a.type !== filter) return false;
@@ -292,16 +300,31 @@ export function StatsCards({
     0
   );
 
-  // Last month same period comparison
+  // Last month same period comparison (aligned to refDate)
+  const targetMonth = refDate.getMonth() === 0 ? 11 : refDate.getMonth() - 1;
+  const targetMonthYear =
+    refDate.getMonth() === 0
+      ? refDate.getFullYear() - 1
+      : refDate.getFullYear();
+  const daysInTargetMonth = new Date(
+    targetMonthYear,
+    targetMonth + 1,
+    0
+  ).getDate();
+  const lastMonthCutoff = new Date(
+    targetMonthYear,
+    targetMonth,
+    Math.min(refDate.getDate(), daysInTargetMonth),
+    refDate.getHours(),
+    refDate.getMinutes(),
+    refDate.getSeconds()
+  );
   const lastMonthActivities = allActivities.filter((a) => {
     const d = new Date(a.start_date_local);
-    const targetMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
-    const targetYear =
-      now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-    if (d.getFullYear() !== targetYear || d.getMonth() !== targetMonth)
+    if (d.getFullYear() !== targetMonthYear || d.getMonth() !== targetMonth)
       return false;
     if (filter !== 'all' && a.type !== filter) return false;
-    return d.getDate() <= now.getDate();
+    return d <= lastMonthCutoff;
   });
   const lastMonthDistance = lastMonthActivities.reduce(
     (s, a) => s + a.distance,
@@ -316,14 +339,14 @@ export function StatsCards({
       ? monthSeconds - lastMonthSeconds
       : monthDistance - lastMonthDistance;
 
-  // Current week stats — week starts on Monday
-  const dayOfWeek = now.getDay();
+  // Current week stats — week starts on Monday (aligned to refDate)
+  const dayOfWeek = refDate.getDay();
   const daysSinceMon = (dayOfWeek + 6) % 7;
-  const weekStart = new Date(now.getTime() - daysSinceMon * 86400000);
+  const weekStart = new Date(refDate.getTime() - daysSinceMon * 86400000);
   weekStart.setHours(0, 0, 0, 0);
   const weekActivities = allActivities.filter((a) => {
     const d = new Date(a.start_date_local);
-    if (d < weekStart) return false;
+    if (d < weekStart || d > refDate) return false;
     if (filter !== 'all' && a.type !== filter) return false;
     return true;
   });
@@ -334,9 +357,9 @@ export function StatsCards({
     0
   );
 
-  // Last week same period comparison
+  // Last week same period comparison (aligned to refDate)
   const lastWeekStart = new Date(weekStart.getTime() - 7 * 86400000);
-  const lastWeekSamePoint = new Date(now.getTime() - 7 * 86400000);
+  const lastWeekSamePoint = new Date(refDate.getTime() - 7 * 86400000);
   const lastWeekActivities = allActivities.filter((a) => {
     const d = new Date(a.start_date_local);
     if (d < lastWeekStart || d > lastWeekSamePoint) return false;
@@ -381,7 +404,7 @@ export function StatsCards({
     100
   );
 
-  const todayIdx = (now.getDay() + 6) % 7;
+  const todayKey = toLocalDateStr(now);
   const weekLabels =
     locale === 'zh'
       ? ['一', '二', '三', '四', '五', '六', '日']
@@ -396,7 +419,7 @@ export function StatsCards({
       dateKey: key,
       day: date.getDate(),
       hasActivity: dayActs.length > 0,
-      isToday: i === todayIdx,
+      isToday: key === todayKey,
       isPast: date <= now,
       acts: dayActs,
     };

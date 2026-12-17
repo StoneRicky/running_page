@@ -41,6 +41,7 @@ export interface YearlyStatSummary {
 }
 
 export interface SummaryData {
+  exportedAt?: string;
   years: number[];
   latestYear: number;
   totalDistance: number;

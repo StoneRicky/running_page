@@ -2,7 +2,7 @@ import json
 import shutil
 import sys
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 CURRENT_DIR = Path(__file__).resolve().parent
@@ -354,6 +354,7 @@ def export_frontend_data() -> None:
         latest_activity = to_meta(latest_raw)
 
     summary = {
+        "exportedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "years": years,
         "latestYear": latest_year,
         "totalDistance": total_distance,
