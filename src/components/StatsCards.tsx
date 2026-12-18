@@ -15,6 +15,7 @@ import { formatDistance, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { GOALS, DEFAULT_GOAL } from '@/config';
 import { Card } from '@/components/ui/card';
+import TopProjectedStat from '@/components/TopProjectedStat';
 import { cn } from '@/lib/utils';
 
 interface StatsCardsProps {
@@ -514,41 +515,48 @@ export function StatsCards({
         className
       )}
     >
-      {/* Mobile: combined 3-ring goals card */}
-      <Card className="divide-border/50 grid grid-cols-3 gap-0 divide-x px-1.5 py-3.5 md:hidden">
-        {goalCards.map((item) => (
-          <div
-            key={item.key}
-            onClick={item.onClick}
-            className={cn(
-              'flex flex-col items-center justify-between gap-2 px-1.5 text-center',
-              item.onClick && 'cursor-pointer'
-            )}
-          >
-            <span className="text-muted-foreground flex items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap">
-              {item.title}
-              {item.onClick && (
-                <ArrowUpRight className="text-fitness-move/80 size-3 shrink-0" />
+      {/* Mobile: combined 3-ring goals card + projected footer row */}
+      <Card className="gap-0 overflow-hidden p-0 md:hidden">
+        <div className="divide-border/50 grid grid-cols-3 gap-0 divide-x px-1.5 py-3.5">
+          {goalCards.map((item) => (
+            <div
+              key={item.key}
+              onClick={item.onClick}
+              className={cn(
+                'flex flex-col items-center justify-between gap-2 px-1.5 text-center',
+                item.onClick && 'cursor-pointer'
               )}
-            </span>
-            <GoalRing
-              percent={item.percent}
-              colorStart={item.colorStart}
-              colorEnd={item.colorEnd}
-              size={70}
-              strokeWidth={6.5}
-              textClassName="text-sm"
-            />
-            <div className="leading-tight">
-              <p className="font-mono text-sm font-bold whitespace-nowrap tabular-nums">
-                {item.currentText}
-              </p>
-              <p className="text-muted-foreground mt-0.5 font-mono text-[10px] whitespace-nowrap tabular-nums">
-                / {item.targetText}
-              </p>
+            >
+              <span className="text-muted-foreground flex items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap">
+                {item.title}
+                {item.onClick && (
+                  <ArrowUpRight className="text-fitness-move/80 size-3 shrink-0" />
+                )}
+              </span>
+              <GoalRing
+                percent={item.percent}
+                colorStart={item.colorStart}
+                colorEnd={item.colorEnd}
+                size={70}
+                strokeWidth={6.5}
+                textClassName="text-sm"
+              />
+              <div className="leading-tight">
+                <p className="font-mono text-sm font-bold whitespace-nowrap tabular-nums">
+                  {item.currentText}
+                </p>
+                <p className="text-muted-foreground mt-0.5 font-mono text-[10px] whitespace-nowrap tabular-nums">
+                  / {item.targetText}
+                </p>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <TopProjectedStat
+          activities={allActivities}
+          onOpenModal={onOpenYearTarget}
+          variant="row"
+        />
       </Card>
 
       {/* Desktop: 3 separate goal ring cards */}

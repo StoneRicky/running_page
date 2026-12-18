@@ -24,8 +24,9 @@ interface YearTargetModalProps {
   activities: Activity[];
   availableYears: number[];
   initialYear?: number | string;
-  onBack: () => void;
+  onBack?: () => void;
   onEnsureYears?: (years: number[]) => void;
+  embedded?: boolean;
 }
 
 const formatNumber = (num: number, decimals = 1): string => {
@@ -49,6 +50,7 @@ const YearTargetModal = ({
   initialYear,
   onBack,
   onEnsureYears,
+  embedded = false,
 }: YearTargetModalProps) => {
   const [currentActualYear] = useState(() => new Date().getFullYear());
 
@@ -84,28 +86,38 @@ const YearTargetModal = ({
     ? stats.completionDate
     : stats.estimatedGoalDate;
 
+  const Container = embedded ? 'div' : 'main';
+
   return (
-    <main className="mx-auto max-w-[1400px] space-y-5 px-4 py-6 sm:px-6">
+    <Container
+      className={
+        embedded
+          ? 'space-y-4'
+          : 'mx-auto max-w-[1400px] space-y-5 px-4 py-6 sm:px-6'
+      }
+    >
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 md:justify-start">
-        <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5 sm:gap-2.5 sm:pr-4">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onBack}
-            className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
-          >
-            <ArrowLeft className="size-3.5" />
-            返回
-          </Button>
-          <span className="bg-border/80 h-4 w-px" aria-hidden="true" />
-          <h1 className="text-foreground shrink-0 text-sm font-bold tracking-tight">
-            年度目标
-          </h1>
-        </div>
+        {onBack && (
+          <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5 sm:gap-2.5 sm:pr-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onBack}
+              className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+            >
+              <ArrowLeft className="size-3.5" />
+              返回
+            </Button>
+            <span className="bg-border/80 h-4 w-px" aria-hidden="true" />
+            <h1 className="text-foreground shrink-0 text-sm font-bold tracking-tight">
+              年度目标
+            </h1>
+          </div>
+        )}
 
-        <div className="glass-regular inline-flex h-9 items-center gap-0.5 rounded-full border p-1">
+        <div className="glass-regular inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-full border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {availableYears.map((yr) => {
             const isSelected = yr === selectedYear;
             const isCurr = yr === currentActualYear;
@@ -367,7 +379,7 @@ const YearTargetModal = ({
           )}
         </Card>
       </div>
-    </main>
+    </Container>
   );
 };
 

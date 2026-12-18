@@ -7,7 +7,7 @@ import {
   User,
   Zap,
 } from 'lucide-react';
-import type { SummaryData } from '@/types';
+import type { Activity, SummaryData } from '@/types';
 import { useLocale } from '@/hooks/useLocale';
 import { formatDistance } from '@/hooks/useActivities';
 import { AVATAR } from '@/config';
@@ -16,10 +16,15 @@ import { cn } from '@/lib/utils';
 
 interface ProfileCardProps {
   summary: SummaryData;
+  onSelectActivity?: (a: Activity | null) => void;
   className?: string;
 }
 
-export function ProfileCard({ summary, className }: ProfileCardProps) {
+export function ProfileCard({
+  summary,
+  onSelectActivity,
+  className,
+}: ProfileCardProps) {
   const { t, locale } = useLocale();
 
   const {
@@ -126,16 +131,33 @@ export function ProfileCard({ summary, className }: ProfileCardProps) {
           <p className="text-muted-foreground mb-1 text-xs">
             {locale === 'zh' ? '最近活动' : 'Latest Activity'}
           </p>
-          <p className="flex items-center gap-1.5 text-sm font-medium">
-            <Footprints className="text-primary size-3.5 shrink-0" />
-            <span className="truncate">
-              {latest.name || (latest.type === 'Run' ? 'Run' : 'Ride')}
-            </span>
-            <span className="text-muted-foreground shrink-0 font-normal tabular-nums">
-              · {formatDistance(latest.distance)} km ·{' '}
-              {formatDate(latest.start_date_local)}
-            </span>
-          </p>
+          {(() => {
+            const latestRow = (
+              <>
+                <Footprints className="text-primary size-3.5 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">
+                  {latest.name || (latest.type === 'Run' ? 'Run' : 'Ride')}
+                </span>
+                <span className="text-muted-foreground shrink-0 font-normal tabular-nums">
+                  · {formatDistance(latest.distance)} km ·{' '}
+                  {formatDate(latest.start_date_local)}
+                </span>
+              </>
+            );
+            return onSelectActivity ? (
+              <button
+                type="button"
+                onClick={() => onSelectActivity(latest)}
+                className="hover:bg-accent active:bg-accent/80 -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-left text-sm font-medium transition-colors"
+              >
+                {latestRow}
+              </button>
+            ) : (
+              <p className="flex items-center gap-1.5 text-sm font-medium">
+                {latestRow}
+              </p>
+            );
+          })()}
         </div>
       )}
     </Card>

@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight, TrendingUp } from 'lucide-react';
 import { useLocale } from '@/hooks/useLocale';
 import type { Activity } from '@/types';
 import { DIST_UNIT, M_TO_DIST } from '@/utils/yearTargetUtils';
+import { cn } from '@/lib/utils';
 
 interface TopProjectedStatProps {
   activities: Activity[];
-  onOpenModal: (year: number) => void;
+  onOpenModal?: (year: number) => void;
+  variant?: 'pill' | 'row';
+  className?: string;
 }
 
 function computeProjected(
@@ -25,6 +29,8 @@ function computeProjected(
 export default function TopProjectedStat({
   activities,
   onOpenModal,
+  variant = 'pill',
+  className,
 }: TopProjectedStatProps) {
   const { t } = useLocale();
   const [currentYear] = useState(() => new Date().getFullYear());
@@ -70,28 +76,68 @@ export default function TopProjectedStat({
     return () => cancelAnimationFrame(rafId);
   }, [currentYearDistance, startOfYear, totalMs]);
 
+  if (variant === 'row') {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpenModal?.(currentYear)}
+        className={cn(
+          'border-border/50 hover:bg-accent/50 active:bg-accent flex w-full cursor-pointer items-center justify-between gap-2 border-t px-4 py-2.5 text-left transition-colors select-none',
+          className
+        )}
+      >
+        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+          <TrendingUp className="text-primary size-3.5 shrink-0" />
+          <span>{t('projectedTitle')}</span>
+          <span className="relative ml-0.5 flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+        </span>
+
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            ref={valueRef}
+            className="text-foreground font-mono text-sm font-bold tracking-tight tabular-nums"
+          >
+            {initialValue}
+          </span>
+          <span className="text-muted-foreground text-[11px] font-medium uppercase">
+            {DIST_UNIT}
+          </span>
+          <ChevronRight className="text-muted-foreground size-3.5 shrink-0 opacity-70" />
+        </span>
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
-      className="group text-foreground hover:border-primary/45 focus-visible:ring-ring inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-black/10 bg-white/90 p-1 pr-2.5 whitespace-nowrap shadow-xs transition-all duration-200 select-none hover:bg-white focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] sm:gap-2 sm:pr-3 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15"
+      className={cn(
+        'group text-foreground hover:border-primary/45 focus-visible:ring-ring inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-black/10 bg-white/90 p-1 pr-2.5 whitespace-nowrap shadow-xs transition-all duration-200 select-none hover:bg-white focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] sm:gap-2 sm:pr-3 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15',
+        className
+      )}
       title={t('projectedTooltip')}
-      onClick={() => onOpenModal(currentYear)}
+      onClick={() => onOpenModal?.(currentYear)}
     >
       <span className="bg-primary/12 text-primary group-hover:bg-primary group-hover:text-primary-foreground inline-flex h-full shrink-0 items-center rounded-full px-2 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs">
         {t('projectedTitle')}
       </span>
-      <span
-        ref={valueRef}
-        className="font-mono text-xs font-bold tracking-tight tabular-nums sm:text-base"
-      >
-        {initialValue}
-      </span>
-      <span className="text-muted-foreground text-[11px] font-semibold uppercase sm:text-xs">
-        {DIST_UNIT}
-      </span>
-      <span className="relative ml-0.5 flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+      <span className="inline-flex items-center gap-1.5">
+        <span
+          ref={valueRef}
+          className="font-mono text-xs font-bold tracking-tight tabular-nums sm:text-base"
+        >
+          {initialValue}
+        </span>
+        <span className="text-muted-foreground text-[11px] font-semibold uppercase sm:text-xs">
+          {DIST_UNIT}
+        </span>
+        <span className="relative ml-0.5 flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
       </span>
     </button>
   );

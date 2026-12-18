@@ -23,7 +23,7 @@ avatar: 'https://stonericky.github.io/img/logo-icon.jpg'
 locale: zh
 
 # 默认主题：system（跟随系统）| light（浅色）| dark（深色）
-theme: light
+theme: system
 
 # ── 运动目标 ──────────────────────────────────────────────────────────────────
 # unit: distance → 单位 km

@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import {
   ArrowLeft,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Flame,
@@ -21,6 +22,7 @@ import {
 import type { Activity } from '@/types';
 import { formatPace, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
+import { useIsMobile } from '@/hooks/useMobileLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -218,6 +220,7 @@ export function SummaryPage({
 }: SummaryPageProps) {
   const { locale } = useLocale();
   const isZh = locale === 'zh';
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     onEnsureYears?.(availableYears);
@@ -390,6 +393,20 @@ export function SummaryPage({
     () => [...availableYears].sort((a, b) => a - b),
     [availableYears]
   );
+  const yearMonthOptions = useMemo(() => {
+    const descYears = [...availableYears].sort((a, b) => b - a);
+    return descYears.flatMap((yr) =>
+      Array.from({ length: 12 }, (_, idx) => {
+        const m = 12 - idx;
+        return {
+          value: `${yr}-${m}`,
+          label: isZh
+            ? `${yr}年${m}月`
+            : `${yr}-${String(m).padStart(2, '0')}`,
+        };
+      })
+    );
+  }, [availableYears, isZh]);
   const yearIndex = sortedYearsAsc.indexOf(selectedYear);
   const prevYear = yearIndex > 0 ? sortedYearsAsc[yearIndex - 1] : null;
   const nextYear =
@@ -453,164 +470,336 @@ export function SummaryPage({
         : 'Click bar or row to drill down';
 
   return (
-    <main className="mx-auto max-w-[1400px] space-y-5 px-4 py-6 sm:px-6">
+    <main className="mx-auto max-w-[1400px] space-y-5 px-4 py-4 sm:px-6 sm:py-6">
       {/* Top Toolbar */}
-      <div className="grid grid-cols-[auto_1fr] items-center gap-2.5 md:flex md:items-center md:gap-2">
-        <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5 sm:gap-2.5 sm:pr-4">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onBack}
-            className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
-          >
-            <ArrowLeft className="size-3.5" />
-            {isZh ? '返回' : 'Back'}
-          </Button>
-          <span className="bg-border/80 h-4 w-px" aria-hidden="true" />
-          <h1 className="text-foreground shrink-0 text-sm font-bold tracking-tight">
-            {isZh ? '数据统计' : 'Summary'}
-          </h1>
-        </div>
+      {isMobile ? (
+        <div className="space-y-3">
+          <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onBack}
+              className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+            >
+              <ArrowLeft className="size-3.5" />
+              {isZh ? '返回' : 'Back'}
+            </Button>
+            <span className="bg-border/80 h-4 w-px" aria-hidden="true" />
+            <h1 className="text-foreground shrink-0 text-sm font-bold tracking-tight">
+              {isZh ? '数据统计' : 'Summary'}
+            </h1>
+          </div>
 
-        <Tabs
-          value={dimension}
-          onValueChange={(v) => setDimension(v as Dimension)}
-          className="justify-self-end"
-        >
-          <TabsList className="glass-regular h-9 w-36 rounded-full border bg-[var(--glass-regular-bg)] p-1">
-            <TabsTrigger
-              value="year"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
-            >
-              {isZh ? '全部' : 'All'}
-            </TabsTrigger>
-            <TabsTrigger
-              value="month"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
-            >
-              {isZh ? '年' : 'Year'}
-            </TabsTrigger>
-            <TabsTrigger
-              value="day"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
-            >
-              {isZh ? '月' : 'Month'}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        {dimension !== 'year' && (
-          <div className="col-span-2 flex items-center justify-end gap-2 md:col-auto md:ml-auto">
-            <div className="glass-regular inline-flex h-9 w-36 items-center justify-between rounded-full border p-0.5">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={prevYear === null}
-                onClick={() => prevYear !== null && setSelectedYear(prevYear)}
-                aria-label={isZh ? '上一年' : 'Previous year'}
-                className="h-7 w-7 rounded-full"
-              >
-                <Minus className="size-3.5" />
-              </Button>
-              <Select
-                value={String(selectedYear)}
-                onValueChange={(val) => setSelectedYear(Number(val))}
-              >
-                <SelectTrigger
-                  size="sm"
-                  aria-label={isZh ? '选择年份' : 'Select year'}
-                  className="h-7 justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-mono text-xs font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {availableYears.map((yr) => (
-                    <SelectItem
-                      key={yr}
-                      value={String(yr)}
-                      className="font-mono text-xs tabular-nums"
-                    >
-                      {isZh ? `${yr}年` : yr}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={nextYear === null}
-                onClick={() => nextYear !== null && setSelectedYear(nextYear)}
-                aria-label={isZh ? '下一年' : 'Next year'}
-                className="h-7 w-7 rounded-full"
-              >
-                <Plus className="size-3.5" />
-              </Button>
+          <Card className="gap-0 overflow-hidden p-0">
+            <div className="grid grid-cols-3">
+              {(
+                [
+                  ['year', isZh ? '全部' : 'All'],
+                  ['month', isZh ? '年' : 'Year'],
+                  ['day', isZh ? '月' : 'Month'],
+                ] as [Dimension, string][]
+              ).map(([value, label]) => {
+                const active = dimension === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setDimension(value)}
+                    className={cn(
+                      'relative flex h-11 cursor-pointer items-center justify-center text-sm transition-colors select-none',
+                      active
+                        ? 'text-foreground font-semibold'
+                        : 'text-muted-foreground font-medium'
+                    )}
+                  >
+                    <span>{label}</span>
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="bg-primary absolute bottom-1.5 h-[3px] w-5 rounded-full"
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            {dimension === 'day' && (
+            {dimension !== 'year' && (
+              <div className="border-border/50 flex h-11 items-center justify-between border-t px-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={
+                    dimension === 'month' ? prevYear === null : !canPrevMonth
+                  }
+                  onClick={() => {
+                    if (dimension === 'month') {
+                      if (prevYear !== null) setSelectedYear(prevYear);
+                    } else {
+                      handleShiftMonth(-1);
+                    }
+                  }}
+                  aria-label={
+                    dimension === 'month'
+                      ? isZh
+                        ? '上一年'
+                        : 'Previous year'
+                      : isZh
+                        ? '上一月'
+                        : 'Previous month'
+                  }
+                  className="text-muted-foreground hover:text-foreground size-8 rounded-full"
+                >
+                  <ChevronLeft className="size-4" />
+                </Button>
+
+                {dimension === 'month' ? (
+                  <Select
+                    value={String(selectedYear)}
+                    onValueChange={(val) => setSelectedYear(Number(val))}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      aria-label={isZh ? '选择年份' : 'Select year'}
+                      className="h-8 justify-center gap-1 rounded-full border-0 bg-transparent px-3 font-mono text-sm font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="center">
+                      {availableYears.map((yr) => (
+                        <SelectItem
+                          key={yr}
+                          value={String(yr)}
+                          className="font-mono text-xs tabular-nums"
+                        >
+                          {isZh ? `${yr}年` : yr}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Select
+                    value={`${selectedYear}-${selectedMonth}`}
+                    onValueChange={(val) => {
+                      const [yr, mo] = val.split('-').map(Number);
+                      setSelectedYear(yr);
+                      setSelectedMonth(mo);
+                    }}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      aria-label={isZh ? '选择年月' : 'Select month'}
+                      className="h-8 justify-center gap-1 rounded-full border-0 bg-transparent px-3 font-mono text-sm font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="center">
+                      {yearMonthOptions.map((opt) => (
+                        <SelectItem
+                          key={opt.value}
+                          value={opt.value}
+                          className="font-mono text-xs tabular-nums"
+                        >
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={
+                    dimension === 'month' ? nextYear === null : !canNextMonth
+                  }
+                  onClick={() => {
+                    if (dimension === 'month') {
+                      if (nextYear !== null) setSelectedYear(nextYear);
+                    } else {
+                      handleShiftMonth(1);
+                    }
+                  }}
+                  aria-label={
+                    dimension === 'month'
+                      ? isZh
+                        ? '下一年'
+                        : 'Next year'
+                      : isZh
+                        ? '下一月'
+                        : 'Next month'
+                  }
+                  className="text-muted-foreground hover:text-foreground size-8 rounded-full"
+                >
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[auto_1fr] items-center gap-2.5 md:flex md:items-center md:gap-2">
+          <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5 sm:gap-2.5 sm:pr-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onBack}
+              className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+            >
+              <ArrowLeft className="size-3.5" />
+              {isZh ? '返回' : 'Back'}
+            </Button>
+            <span className="bg-border/80 h-4 w-px" aria-hidden="true" />
+            <h1 className="text-foreground shrink-0 text-sm font-bold tracking-tight">
+              {isZh ? '数据统计' : 'Summary'}
+            </h1>
+          </div>
+
+          <Tabs
+            value={dimension}
+            onValueChange={(v) => setDimension(v as Dimension)}
+            className="justify-self-end"
+          >
+            <TabsList className="glass-regular h-9 w-36 rounded-full border bg-[var(--glass-regular-bg)] p-1">
+              <TabsTrigger
+                value="year"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
+              >
+                {isZh ? '全部' : 'All'}
+              </TabsTrigger>
+              <TabsTrigger
+                value="month"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
+              >
+                {isZh ? '年' : 'Year'}
+              </TabsTrigger>
+              <TabsTrigger
+                value="day"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
+              >
+                {isZh ? '月' : 'Month'}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          {dimension !== 'year' && (
+            <div className="col-span-2 flex items-center justify-end gap-2 md:col-auto md:ml-auto">
               <div className="glass-regular inline-flex h-9 w-36 items-center justify-between rounded-full border p-0.5">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  disabled={!canPrevMonth}
-                  onClick={() => handleShiftMonth(-1)}
-                  aria-label={isZh ? '上一月' : 'Previous month'}
+                  disabled={prevYear === null}
+                  onClick={() => prevYear !== null && setSelectedYear(prevYear)}
+                  aria-label={isZh ? '上一年' : 'Previous year'}
                   className="h-7 w-7 rounded-full"
                 >
                   <Minus className="size-3.5" />
                 </Button>
                 <Select
-                  value={String(selectedMonth)}
-                  onValueChange={(val) => setSelectedMonth(Number(val))}
+                  value={String(selectedYear)}
+                  onValueChange={(val) => setSelectedYear(Number(val))}
                 >
                   <SelectTrigger
                     size="sm"
-                    aria-label={isZh ? '选择月份' : 'Select month'}
+                    aria-label={isZh ? '选择年份' : 'Select year'}
                     className="h-7 justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-mono text-xs font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent align="end">
-                    {Array.from({ length: 12 }, (_, idx) => {
-                      const m = idx + 1;
-                      return (
-                        <SelectItem
-                          key={m}
-                          value={String(m)}
-                          className="font-mono text-xs tabular-nums"
-                        >
-                          {isZh ? `${m}月` : `M${m}`}
-                        </SelectItem>
-                      );
-                    })}
+                    {availableYears.map((yr) => (
+                      <SelectItem
+                        key={yr}
+                        value={String(yr)}
+                        className="font-mono text-xs tabular-nums"
+                      >
+                        {isZh ? `${yr}年` : yr}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  disabled={!canNextMonth}
-                  onClick={() => handleShiftMonth(1)}
-                  aria-label={isZh ? '下一月' : 'Next month'}
+                  disabled={nextYear === null}
+                  onClick={() => nextYear !== null && setSelectedYear(nextYear)}
+                  aria-label={isZh ? '下一年' : 'Next year'}
                   className="h-7 w-7 rounded-full"
                 >
                   <Plus className="size-3.5" />
                 </Button>
               </div>
-            )}
-          </div>
-        )}
-      </div>
+
+              {dimension === 'day' && (
+                <div className="glass-regular inline-flex h-9 w-36 items-center justify-between rounded-full border p-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={!canPrevMonth}
+                    onClick={() => handleShiftMonth(-1)}
+                    aria-label={isZh ? '上一月' : 'Previous month'}
+                    className="h-7 w-7 rounded-full"
+                  >
+                    <Minus className="size-3.5" />
+                  </Button>
+                  <Select
+                    value={String(selectedMonth)}
+                    onValueChange={(val) => setSelectedMonth(Number(val))}
+                  >
+                    <SelectTrigger
+                      size="sm"
+                      aria-label={isZh ? '选择月份' : 'Select month'}
+                      className="h-7 justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-mono text-xs font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {Array.from({ length: 12 }, (_, idx) => {
+                        const m = idx + 1;
+                        return (
+                          <SelectItem
+                            key={m}
+                            value={String(m)}
+                            className="font-mono text-xs tabular-nums"
+                          >
+                            {isZh ? `${m}月` : `M${m}`}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={!canNextMonth}
+                    onClick={() => handleShiftMonth(1)}
+                    aria-label={isZh ? '下一月' : 'Next month'}
+                    className="h-7 w-7 rounded-full"
+                  >
+                    <Plus className="size-3.5" />
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Layer 1: Interactive Recharts Bar Chart */}
       <Card className="gap-0 p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold tracking-tight">{chartTitle}</h2>
-          <span className="text-muted-foreground text-xs">{chartHint}</span>
+          {!isMobile && (
+            <span className="text-muted-foreground text-xs">{chartHint}</span>
+          )}
         </div>
         <div className="h-[260px] w-full sm:h-[290px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -646,13 +835,17 @@ export function SummaryPage({
                 fill="var(--primary)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={44}
-                className="cursor-pointer"
-                onClick={(_data, index) => {
-                  const row = chartRows[index];
-                  if (row && row.count > 0) {
-                    handleRowOrBarActivate(row);
-                  }
-                }}
+                className={isMobile ? undefined : 'cursor-pointer'}
+                onClick={
+                  isMobile
+                    ? undefined
+                    : (_data, index) => {
+                        const row = chartRows[index];
+                        if (row && row.count > 0) {
+                          handleRowOrBarActivate(row);
+                        }
+                      }
+                }
               />
             </BarChart>
           </ResponsiveContainer>
@@ -746,8 +939,9 @@ export function SummaryPage({
         </Card>
       </div>
 
-      {/* Layer 3: Aligned Detail Comparison Table */}
-      <Card className="gap-0 p-4 sm:p-5">
+      {/* Layer 3: Aligned Detail Comparison Table (Desktop only) */}
+      {!isMobile && (
+        <Card className="gap-0 p-4 sm:p-5">
         <div className="mb-3 flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold tracking-tight">
             {isZh ? '明细汇总' : 'Breakdown'}
@@ -862,7 +1056,8 @@ export function SummaryPage({
             </TableBody>
           </Table>
         )}
-      </Card>
+        </Card>
+      )}
     </main>
   );
 }

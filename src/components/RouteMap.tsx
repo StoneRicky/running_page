@@ -16,6 +16,7 @@ import {
 } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface RouteMapProps {
   activities: Activity[];
@@ -25,6 +26,7 @@ interface RouteMapProps {
   selectedActivity?: Activity | null;
   dark?: boolean;
   onClearSelection?: () => void;
+  className?: string;
 }
 
 const MAX_OVERVIEW_POINTS = 72;
@@ -93,6 +95,7 @@ export function RouteMap({
   selectedActivity,
   dark,
   onClearSelection,
+  className,
 }: RouteMapProps) {
   const { locale } = useLocale();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -277,7 +280,10 @@ export function RouteMap({
   return (
     <div
       ref={cardRef}
-      className="border-border bg-card relative h-[360px] overflow-hidden rounded-2xl border shadow-xs sm:h-[460px] lg:h-[560px]"
+      className={cn(
+        'border-border bg-card relative h-[360px] overflow-hidden rounded-2xl border shadow-xs sm:h-[460px] lg:h-[560px]',
+        className
+      )}
     >
       {selectedActivity && (
         <div className="glass-thick absolute top-3 left-3 z-10 max-w-[calc(100%-4.5rem)] rounded-2xl border px-3.5 py-2.5">
