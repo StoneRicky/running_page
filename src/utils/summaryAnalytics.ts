@@ -215,8 +215,8 @@ function computeComparison(params: {
   const nowMonth = now.getMonth() + 1;
   const nowDay = now.getDate();
 
-  let prevItems: Activity[] = [];
-  let compareLabel = '';
+  let prevItems: Activity[];
+  let compareLabel: string;
 
   if (dimension === 'month') {
     const prevYear = selectedYear - 1;
