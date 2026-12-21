@@ -13,7 +13,11 @@ import { useId, useState, type ReactNode } from 'react';
 import type { Activity, SportFilter, SummaryData } from '@/types';
 import { formatDistance, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
-import { GOALS, DEFAULT_GOAL } from '@/config';
+import {
+  getMonthlyTargetKm,
+  getWeeklyTargetKm,
+  getYearlyTargetKm,
+} from '@/utils/yearTargetUtils';
 import { Card } from '@/components/ui/card';
 import TopProjectedStat from '@/components/TopProjectedStat';
 import { cn } from '@/lib/utils';
@@ -225,7 +229,6 @@ export function StatsCards({
   className,
 }: StatsCardsProps) {
   const { t, locale } = useLocale();
-  const goal = GOALS[filter] ?? DEFAULT_GOAL;
 
   // Current year stats (for yearly goal — 年份即目标)
   const [now] = useState(() => new Date());
@@ -235,13 +238,15 @@ export function StatsCards({
     return Number.isNaN(parsed.getTime()) ? now : parsed;
   })();
   const currentYear = year ?? refDate.getFullYear();
-  const yearlyTargetKm = currentYear;
-  const yearGoalMeters = goal.unit === 'time' ? 0 : yearlyTargetKm * 1000;
-  const monthGoalMeters = goal.unit === 'time' ? 0 : goal.monthly * 1000;
-  const weekGoalMeters = goal.unit === 'time' ? 0 : goal.weekly * 1000;
-  const yearGoalMins = goal.unit === 'time' ? goal.yearly : 0;
-  const monthGoalMins = goal.unit === 'time' ? goal.monthly : 0;
-  const weekGoalMins = goal.unit === 'time' ? goal.weekly : 0;
+  const yearlyTargetKm = getYearlyTargetKm(currentYear);
+  const monthlyTargetKm = getMonthlyTargetKm(
+    refDate.getFullYear(),
+    refDate.getMonth() + 1
+  );
+  const weeklyTargetKm = getWeeklyTargetKm(refDate.getFullYear());
+  const yearGoalMeters = yearlyTargetKm * 1000;
+  const monthGoalMeters = monthlyTargetKm * 1000;
+  const weekGoalMeters = weeklyTargetKm * 1000;
 
   const yearActivities = activities.filter((a) => {
     const d = new Date(a.start_date_local);
@@ -274,14 +279,7 @@ export function StatsCards({
     (s, a) => s + a.distance,
     0
   );
-  const lastYearSeconds = lastYearActivities.reduce(
-    (s, a) => s + parseMovingTime(a.moving_time),
-    0
-  );
-  const yearDiff =
-    goal.unit === 'time'
-      ? yearSeconds - lastYearSeconds
-      : yearDistance - lastYearDistance;
+  const yearDiff = yearDistance - lastYearDistance;
 
   // Current month stats (aligned to refDate)
   const monthActivities = allActivities.filter((a) => {
@@ -331,14 +329,7 @@ export function StatsCards({
     (s, a) => s + a.distance,
     0
   );
-  const lastMonthSeconds = lastMonthActivities.reduce(
-    (s, a) => s + parseMovingTime(a.moving_time),
-    0
-  );
-  const monthDiff =
-    goal.unit === 'time'
-      ? monthSeconds - lastMonthSeconds
-      : monthDistance - lastMonthDistance;
+  const monthDiff = monthDistance - lastMonthDistance;
 
   // Current week stats — week starts on Monday (aligned to refDate)
   const dayOfWeek = refDate.getDay();
@@ -371,14 +362,7 @@ export function StatsCards({
     (s, a) => s + a.distance,
     0
   );
-  const lastWeekSeconds = lastWeekActivities.reduce(
-    (s, a) => s + parseMovingTime(a.moving_time),
-    0
-  );
-  const weekDiff =
-    goal.unit === 'time'
-      ? weekSeconds - lastWeekSeconds
-      : weekDistance - lastWeekDistance;
+  const weekDiff = weekDistance - lastWeekDistance;
 
   // Streak values from pre-aggregated summary (accurate across all years)
   const { currentStreak, longestStreak, currentWeekStreak, longestWeekStreak } =
@@ -386,24 +370,9 @@ export function StatsCards({
 
   const unit = filter === 'Run' ? t('runs') : t('activities');
 
-  const yearPercent = Math.min(
-    goal.unit === 'time'
-      ? (yearSeconds / (yearGoalMins * 60)) * 100
-      : (yearDistance / yearGoalMeters) * 100,
-    100
-  );
-  const monthPercent = Math.min(
-    goal.unit === 'time'
-      ? (monthSeconds / (monthGoalMins * 60)) * 100
-      : (monthDistance / monthGoalMeters) * 100,
-    100
-  );
-  const weekPercent = Math.min(
-    goal.unit === 'time'
-      ? (weekSeconds / (weekGoalMins * 60)) * 100
-      : (weekDistance / weekGoalMeters) * 100,
-    100
-  );
+  const yearPercent = Math.min((yearDistance / yearGoalMeters) * 100, 100);
+  const monthPercent = Math.min((monthDistance / monthGoalMeters) * 100, 100);
+  const weekPercent = Math.min((weekDistance / weekGoalMeters) * 100, 100);
 
   const todayKey = toLocalDateStr(now);
   const weekLabels =
@@ -436,22 +405,12 @@ export function StatsCards({
       colorEnd: 'var(--fitness-move-end)',
       accentClass: 'text-fitness-move',
       hoverBorderClass: 'hover:border-fitness-move/45',
-      currentText:
-        goal.unit === 'time'
-          ? formatHours(yearSeconds)
-          : formatDistance(yearDistance),
-      targetText:
-        goal.unit === 'time'
-          ? `${Math.round(yearGoalMins / 60)}h`
-          : `${yearlyTargetKm} km`,
+      currentText: formatDistance(yearDistance),
+      targetText: `${yearlyTargetKm} km`,
       countText: `${yearCount} ${unit}`,
       hoursText: formatHours(yearSeconds),
       diffPositive: yearDiff >= 0,
-      diffText: `${
-        goal.unit === 'time'
-          ? formatHours(Math.abs(yearDiff))
-          : `${formatDistance(Math.abs(yearDiff))} km`
-      } ${t('vsLastYear')}`,
+      diffText: `${formatDistance(Math.abs(yearDiff))} km ${t('vsLastYear')}`,
       onClick: onOpenYearTarget
         ? () => onOpenYearTarget(currentYear)
         : undefined,
@@ -465,22 +424,12 @@ export function StatsCards({
       colorEnd: 'var(--fitness-exercise-end)',
       accentClass: 'text-fitness-exercise',
       hoverBorderClass: 'hover:border-fitness-exercise/45',
-      currentText:
-        goal.unit === 'time'
-          ? formatHours(monthSeconds)
-          : formatDistance(monthDistance),
-      targetText:
-        goal.unit === 'time'
-          ? `${Math.round(monthGoalMins / 60)}h`
-          : `${goal.monthly} km`,
+      currentText: formatDistance(monthDistance),
+      targetText: `${monthlyTargetKm.toFixed(1)} km`,
       countText: `${monthCount} ${unit}`,
       hoursText: formatHours(monthSeconds),
       diffPositive: monthDiff >= 0,
-      diffText: `${
-        goal.unit === 'time'
-          ? formatHours(Math.abs(monthDiff))
-          : `${formatDistance(Math.abs(monthDiff))} km`
-      } ${t('vsLastMonth')}`,
+      diffText: `${formatDistance(Math.abs(monthDiff))} km ${t('vsLastMonth')}`,
     },
     {
       key: 'weekly',
@@ -491,20 +440,12 @@ export function StatsCards({
       colorEnd: 'var(--fitness-stand-end)',
       accentClass: 'text-fitness-stand',
       hoverBorderClass: 'hover:border-fitness-stand/45',
-      currentText:
-        goal.unit === 'time'
-          ? formatHours(weekSeconds)
-          : formatDistance(weekDistance),
-      targetText:
-        goal.unit === 'time' ? `${weekGoalMins}m` : `${goal.weekly} km`,
+      currentText: formatDistance(weekDistance),
+      targetText: `${weeklyTargetKm.toFixed(1)} km`,
       countText: `${weekCount} ${unit}`,
       hoursText: formatHours(weekSeconds),
       diffPositive: weekDiff >= 0,
-      diffText: `${
-        goal.unit === 'time'
-          ? formatHours(Math.abs(weekDiff))
-          : `${formatDistance(Math.abs(weekDiff))} km`
-      } ${locale === 'zh' ? 'vs 上周同期' : 'vs last week'}`,
+      diffText: `${formatDistance(Math.abs(weekDiff))} km ${locale === 'zh' ? 'vs 上周同期' : 'vs last week'}`,
     },
   ];
 
