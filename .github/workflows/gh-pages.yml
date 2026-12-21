@@ -94,6 +94,26 @@ jobs:
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           PATH_PREFIX="/$REPO_NAME" pnpm build
 
+      - name: Checkout Tremor branch
+        uses: actions/checkout@v7
+        with:
+          ref: feat/tremor-ui
+          path: tremor-src
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Build Tremor
+        env:
+          VITE_MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
+        run: |
+          rm -rf tremor-src/public/data
+          cp -r public/data tremor-src/public/data
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          pnpm --dir tremor-src install --frozen-lockfile
+          PATH_PREFIX="/$REPO_NAME/tremor" pnpm --dir tremor-src build
+          rm -rf dist/tremor
+          cp -r tremor-src/dist dist/tremor
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
