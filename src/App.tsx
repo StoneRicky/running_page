@@ -171,30 +171,12 @@ function Dashboard() {
   }, [filtered, selectedProvince]);
 
   const currentYearActivities = activitiesByYear[summary.latestYear] ?? [];
-  const bgImageUrl = `${import.meta.env.BASE_URL}images/${dark ? 'bg-dark.jpg' : 'bg-light.jpg'}`;
 
   return (
     <div
-      className="relative isolate min-h-lvh overflow-clip"
+      className="relative isolate min-h-lvh overflow-clip bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-50"
       data-filter={filter}
     >
-      {/* Sticky full-viewport background layer (paints beneath iOS 26 floating Safari toolbar) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none sticky top-0 z-0 h-0 overflow-visible"
-      >
-        <div
-          className="absolute inset-x-0 -top-16 h-[calc(100lvh+12rem)] bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: `linear-gradient(${
-              dark
-                ? 'rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)'
-                : 'rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.25)'
-            }), url('${bgImageUrl}')`,
-          }}
-        />
-      </div>
-
       <div className="relative z-10">
         {isMobile ? (
           <MobileShell
@@ -347,7 +329,7 @@ function Dashboard() {
               </main>
             )}
 
-            <footer className="border-border/70 bg-background/45 text-muted-foreground border-t pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center text-sm backdrop-blur-sm">
+            <footer className="border-t border-gray-200 bg-white pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-[#090E1A] dark:text-gray-400">
               {(BLOG_URL || GITHUB_URL) && (
                 <div className="mb-2 flex items-center justify-center gap-4">
                   {BLOG_URL && (

@@ -3,7 +3,7 @@ import { ChevronRight, TrendingUp } from 'lucide-react';
 import { useLocale } from '@/hooks/useLocale';
 import type { Activity } from '@/types';
 import { DIST_UNIT, M_TO_DIST } from '@/utils/yearTargetUtils';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 interface TopProjectedStatProps {
   activities: Activity[];
@@ -81,7 +81,7 @@ export default function TopProjectedStat({
       <button
         type="button"
         onClick={() => onOpenModal?.(currentYear)}
-        className={cn(
+        className={cx(
           'border-border/50 hover:bg-accent/50 active:bg-accent flex w-full cursor-pointer items-center justify-between gap-2 border-t px-4 py-2.5 text-left transition-colors select-none',
           className
         )}
@@ -114,8 +114,8 @@ export default function TopProjectedStat({
   return (
     <button
       type="button"
-      className={cn(
-        'group text-foreground hover:border-primary/45 focus-visible:ring-ring inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-black/10 bg-white/90 p-1 pr-2.5 whitespace-nowrap shadow-xs transition-all duration-200 select-none hover:bg-white focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98] sm:gap-2 sm:pr-3 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15',
+      className={cx(
+        'group text-foreground inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-gray-200 bg-white p-1 pr-2.5 whitespace-nowrap shadow-xs transition-all duration-200 select-none hover:border-gray-300 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:outline-none active:scale-[0.98] sm:gap-2 sm:pr-3 dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-700 dark:hover:bg-gray-900',
         className
       )}
       title={t('projectedTooltip')}

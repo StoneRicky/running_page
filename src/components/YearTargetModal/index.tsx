@@ -1,23 +1,16 @@
 import { useState, useMemo, useEffect, memo } from 'react';
-import {
-  ArrowLeft,
-  Calendar,
-  Clock,
-  Flame,
-  Footprints,
-  Target,
-  TrendingUp,
-} from 'lucide-react';
+import { ArrowLeft, Clock, Flame } from 'lucide-react';
 import type { Activity } from '@/types';
 import {
   DIST_UNIT,
   calculateYearTargetStat,
   type YearTargetStat,
 } from '@/utils/yearTargetUtils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { cn } from '@/lib/utils';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { cx } from '@/lib/utils';
 import ProgressLineChart from './ProgressLineChart';
 
 interface YearTargetModalProps {
@@ -99,13 +92,13 @@ const YearTargetModal = ({
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 md:justify-start">
         {onBack && (
-          <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5 sm:gap-2.5 sm:pr-4">
+          <div className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white py-1 pr-3.5 pl-1.5 shadow-xs sm:gap-2.5 sm:pr-4 dark:border-gray-800 dark:bg-[#090E1A]">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+              className="text-foreground h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/50 dark:hover:text-blue-400"
             >
               <ArrowLeft className="size-3.5" />
               返回
@@ -117,7 +110,7 @@ const YearTargetModal = ({
           </div>
         )}
 
-        <div className="glass-regular inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-full border p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="inline-flex h-9 max-w-full items-center gap-0.5 overflow-x-auto rounded-md border border-gray-200 bg-gray-100 p-1 shadow-xs [scrollbar-width:none] dark:border-gray-800 dark:bg-gray-900 [&::-webkit-scrollbar]:hidden">
           {availableYears.map((yr) => {
             const isSelected = yr === selectedYear;
             const isCurr = yr === currentActualYear;
@@ -125,21 +118,22 @@ const YearTargetModal = ({
               <Button
                 type="button"
                 key={yr}
-                variant={isSelected ? 'default' : 'ghost'}
+                variant={isSelected ? 'primary' : 'ghost'}
                 size="sm"
                 onClick={() => setSelectedYear(yr)}
-                className={cn(
-                  'h-7 gap-1 rounded-full px-2.5 font-mono text-xs tabular-nums',
-                  isSelected &&
-                    'bg-primary hover:bg-primary/90 text-primary-foreground'
+                className={cx(
+                  'h-7 gap-1 rounded-sm px-2.5 font-mono text-xs tabular-nums',
+                  isSelected && 'shadow-xs'
                 )}
               >
                 <span>{yr}</span>
                 {isCurr && (
                   <Flame
-                    className={cn(
+                    className={cx(
                       'size-3.5',
-                      isSelected ? 'text-primary-foreground' : 'text-primary'
+                      isSelected
+                        ? 'text-white'
+                        : 'text-blue-600 dark:text-blue-400'
                     )}
                   />
                 )}
@@ -153,23 +147,28 @@ const YearTargetModal = ({
       <Card className="gap-0 p-4 sm:p-6">
         <div>
           <div className="flex items-center justify-between gap-2 text-xs">
-            <p className="text-muted-foreground">{selectedYear} 年度目标</p>
-            <span
-              className={cn(
-                'font-mono font-semibold tabular-nums',
+            <p className="font-medium text-gray-500 dark:text-gray-400">
+              {selectedYear} 年度目标
+            </p>
+            <Badge
+              variant={
                 stats.isCompleted || (!stats.isPastYear && stats.isAhead)
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-muted-foreground'
-              )}
+                  ? 'success'
+                  : stats.isPastYear
+                    ? 'neutral'
+                    : 'warning'
+              }
             >
-              {stats.isCompleted
-                ? '已达成'
-                : stats.isPastYear
-                  ? '未达成'
-                  : stats.isAhead
-                    ? `超前 +${stats.scheduleDiff.toFixed(1)} ${DIST_UNIT}`
-                    : `落后 ${stats.scheduleDiff.toFixed(1)} ${DIST_UNIT}`}
-            </span>
+              <span className="font-mono tabular-nums">
+                {stats.isCompleted
+                  ? '已达成'
+                  : stats.isPastYear
+                    ? '未达成'
+                    : stats.isAhead
+                      ? `超前 +${stats.scheduleDiff.toFixed(1)} ${DIST_UNIT}`
+                      : `落后 ${stats.scheduleDiff.toFixed(1)} ${DIST_UNIT}`}
+              </span>
+            </Badge>
           </div>
           <p className="mt-1 font-mono text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
             {formatNumber(stats.completedDistance, 2)}
@@ -184,12 +183,10 @@ const YearTargetModal = ({
 
         <div className="mt-4">
           <div className="relative my-1.5">
-            <Progress
+            <ProgressBar
               value={Math.min(100, stats.progressRate)}
-              className="bg-primary/15 h-2.5"
-              indicatorClassName={
-                stats.isCompleted ? 'bg-fitness-exercise' : 'bg-primary'
-              }
+              variant={stats.isCompleted ? 'success' : 'default'}
+              showAnimation
             />
             {stats.isCurrentYear && (
               <div
@@ -221,7 +218,7 @@ const YearTargetModal = ({
               </span>
             )}
             <span
-              className={cn(
+              className={cx(
                 'font-mono font-semibold',
                 stats.isCompleted
                   ? 'text-emerald-600 dark:text-emerald-400'
@@ -250,62 +247,52 @@ const YearTargetModal = ({
         />
       </Card>
 
-      {/* Layer 3: 4-Cell KPI Overview Strip */}
+      {/* Layer 3: 4-Cell Tremor KPI Overview Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {/* Tile 1: Projected / Final Distance */}
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-primary/12 text-primary inline-flex size-6 items-center justify-center rounded-full">
-              <TrendingUp className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              {stats.isPastYear ? '最终跑量' : '全年预计'}
-            </span>
-          </div>
-          <p className="text-primary font-mono text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {stats.isPastYear ? '最终跑量' : '全年预计'}
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
             {formatNumber(
               stats.isPastYear
                 ? stats.completedDistance
                 : stats.projectedYearDistance,
               1
             )}
-            <span className="text-muted-foreground ml-1 text-xs font-normal">
+            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
               {DIST_UNIT}
             </span>
           </p>
-          <p className="text-muted-foreground mt-1 truncate font-mono text-[11px] tabular-nums sm:text-xs">
+          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
             理论应跑 {formatNumber(stats.expectedDistance, 0)} {DIST_UNIT}
           </p>
         </Card>
 
         {/* Tile 2: Estimated / Completion Date */}
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-fitness-stand/12 text-fitness-stand inline-flex size-6 items-center justify-center rounded-full">
-              <Calendar className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              {stats.isCompleted
-                ? '达标日期'
-                : stats.isPastYear
-                  ? '挑战结果'
-                  : '预计达标'}
-            </span>
-          </div>
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {stats.isCompleted
+              ? '达标日期'
+              : stats.isPastYear
+                ? '挑战结果'
+                : '预计达标'}
+          </p>
           <p
             title={dateFullText}
-            className={cn(
-              'font-mono text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums',
+            className={cx(
+              'mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums',
               stats.isCompleted
-                ? 'text-fitness-exercise'
+                ? 'text-emerald-600 dark:text-emerald-400'
                 : stats.isPastYear
-                  ? 'text-muted-foreground'
-                  : 'text-foreground'
+                  ? 'text-gray-500 dark:text-gray-400'
+                  : 'text-gray-900 dark:text-gray-50'
             )}
           >
             {dateValue}
           </p>
-          <p className="text-muted-foreground mt-1 truncate font-mono text-[11px] tabular-nums sm:text-xs">
+          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
             {stats.isPastYear
               ? `${selectedYear} 已结束`
               : stats.isCompleted
@@ -315,63 +302,53 @@ const YearTargetModal = ({
         </Card>
 
         {/* Tile 3: Actual Daily Pace */}
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-fitness-exercise/12 text-fitness-exercise inline-flex size-6 items-center justify-center rounded-full">
-              <Footprints className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              {stats.isPastYear ? '当年日均' : '当前日均'}
-            </span>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {stats.isPastYear ? '当年日均' : '当前日均'}
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
             {stats.actualDailyDistance.toFixed(2)}
-            <span className="text-muted-foreground ml-1 text-xs font-normal">
+            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
               {DIST_UNIT}/天
             </span>
           </p>
-          <p className="text-muted-foreground mt-1 truncate font-mono text-[11px] tabular-nums sm:text-xs">
+          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
             {stats.runCount} 次 · 活跃 {stats.activeRunDays} 天
           </p>
         </Card>
 
         {/* Tile 4: Required Daily Quota */}
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-fitness-streak/12 text-fitness-streak inline-flex size-6 items-center justify-center rounded-full">
-              <Target className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              剩余日均
-            </span>
-          </div>
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            剩余日均
+          </p>
           {stats.isPastYear ? (
             <>
-              <p className="text-muted-foreground font-mono text-2xl font-bold tracking-tight">
+              <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-500 dark:text-gray-400">
                 已结算
               </p>
-              <p className="text-muted-foreground mt-1 truncate font-mono text-[11px] sm:text-xs">
+              <p className="mt-1 truncate font-mono text-[11px] text-gray-500 sm:text-xs dark:text-gray-400">
                 年度已结束
               </p>
             </>
           ) : stats.isCompleted ? (
             <>
-              <p className="text-fitness-exercise font-mono text-2xl font-bold tracking-tight">
+              <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
                 已达标
               </p>
-              <p className="text-muted-foreground mt-1 truncate text-[11px] sm:text-xs">
+              <p className="mt-1 truncate text-[11px] text-gray-500 sm:text-xs dark:text-gray-400">
                 无需额外配额
               </p>
             </>
           ) : (
             <>
-              <p className="font-mono text-2xl font-bold tracking-tight whitespace-nowrap tabular-nums">
+              <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
                 {stats.requiredDailyDistance.toFixed(2)}
-                <span className="text-muted-foreground ml-1 text-xs font-normal">
+                <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
                   {DIST_UNIT}/天
                 </span>
               </p>
-              <p className="text-muted-foreground mt-1 truncate font-mono text-[11px] tabular-nums sm:text-xs">
+              <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
                 周 {stats.requiredWeeklyDistance.toFixed(1)} · 月{' '}
                 {stats.requiredMonthlyDistance.toFixed(0)} {DIST_UNIT}
               </p>

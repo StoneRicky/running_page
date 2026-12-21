@@ -1,47 +1,30 @@
 import type * as React from 'react';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+function TableRoot({
+  className,
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<'div'>) {
   return (
     <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className={cx('w-full overflow-auto whitespace-nowrap', className)}
+      {...props}
     >
-      <table
-        data-slot="table"
-        className={cn('w-full caption-bottom text-sm', className)}
-        {...props}
-      />
+      {children}
     </div>
   );
 }
 
-function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
+function Table({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'table'>) {
   return (
-    <thead
-      data-slot="table-header"
-      className={cn('[&_tr]:border-b', className)}
-      {...props}
-    />
-  );
-}
-
-function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
-  return (
-    <tbody
-      data-slot="table-body"
-      className={cn('[&_tr:last-child]:border-0', className)}
-      {...props}
-    />
-  );
-}
-
-function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
-  return (
-    <tfoot
-      data-slot="table-footer"
-      className={cn(
-        'bg-muted/50 border-t font-medium [&>tr]:last:border-b-0',
+    <table
+      className={cx(
+        'w-full caption-bottom border-b',
+        'border-gray-200 dark:border-gray-800',
         className
       )}
       {...props}
@@ -49,25 +32,23 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
   );
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
-  return (
-    <tr
-      data-slot="table-row"
-      className={cn(
-        'hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors',
-        className
-      )}
-      {...props}
-    />
-  );
+function TableHead({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'thead'>) {
+  return <thead className={cx(className)} {...props} />;
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
+function TableHeaderCell({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'th'>) {
   return (
     <th
-      data-slot="table-head"
-      className={cn(
-        'text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      className={cx(
+        'border-b px-3 py-3 text-left text-xs font-semibold',
+        'text-gray-900 dark:text-gray-50',
+        'border-gray-200 dark:border-gray-800',
         className
       )}
       {...props}
@@ -75,12 +56,64 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   );
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
+function TableBody({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'tbody'>) {
+  return (
+    <tbody
+      className={cx(
+        'divide-y',
+        'divide-gray-200 dark:divide-gray-800',
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+function TableRow({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'tr'>) {
+  return (
+    <tr
+      className={cx(
+        '[&_td:last-child]:pr-3 [&_th:last-child]:pr-3',
+        '[&_td:first-child]:pl-3 [&_th:first-child]:pl-3',
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+function TableCell({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'td'>) {
   return (
     <td
-      data-slot="table-cell"
-      className={cn(
-        'p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+      className={cx(
+        'px-3 py-3 text-sm',
+        'text-gray-600 dark:text-gray-400',
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+function TableFoot({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<'tfoot'>) {
+  return (
+    <tfoot
+      className={cx(
+        'border-t text-left font-medium',
+        'text-gray-900 dark:text-gray-50',
+        'border-gray-200 dark:border-gray-800',
         className
       )}
       {...props}
@@ -91,11 +124,14 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
 function TableCaption({
   className,
   ...props
-}: React.ComponentProps<'caption'>) {
+}: React.ComponentPropsWithoutRef<'caption'>) {
   return (
     <caption
-      data-slot="table-caption"
-      className={cn('text-muted-foreground mt-4 text-sm', className)}
+      className={cx(
+        'mt-3 px-3 text-center text-sm',
+        'text-gray-500 dark:text-gray-500',
+        className
+      )}
       {...props}
     />
   );
@@ -103,11 +139,12 @@ function TableCaption({
 
 export {
   Table,
-  TableHeader,
   TableBody,
-  TableFooter,
-  TableHead,
-  TableRow,
-  TableCell,
   TableCaption,
+  TableCell,
+  TableFoot,
+  TableHead,
+  TableHeaderCell,
+  TableRoot,
+  TableRow,
 };

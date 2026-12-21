@@ -26,7 +26,7 @@ import {
 } from '@/utils/mapStyle';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 type SportType = 'Run';
 
@@ -86,7 +86,7 @@ function TrackThumb({
   if (!points) return null;
   return (
     <div
-      className={cn(
+      className={cx(
         'group relative cursor-pointer rounded transition-all',
         selected && 'ring-primary ring-offset-background ring-2 ring-offset-1'
       )}
@@ -97,7 +97,7 @@ function TrackThumb({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className={cn(
+        className={cx(
           'transition-opacity',
           selected ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
         )}
@@ -434,13 +434,13 @@ export function TracksPage({
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
       {/* Top bar: back + title */}
       <div className="mb-5 flex items-center">
-        <div className="glass-regular inline-flex items-center gap-2.5 rounded-full border py-1 pr-4 pl-1.5">
+        <div className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white py-1 pr-3.5 pl-1.5 shadow-xs dark:border-gray-800 dark:bg-[#090E1A]">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={onBack}
-            className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+            className="text-foreground h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/50 dark:hover:text-blue-400"
           >
             <ArrowLeft className="size-3.5" />
             {locale === 'zh' ? '返回' : 'Back'}
@@ -632,10 +632,10 @@ export function TracksPage({
               )}
               <Button
                 type="button"
-                variant={selectedYear === null ? 'default' : 'ghost'}
+                variant={selectedYear === null ? 'primary' : 'ghost'}
                 size="sm"
                 onClick={() => setSelectedYear(null)}
-                className="h-7 rounded-full px-3 text-xs"
+                className="h-7 rounded-md px-3 text-xs"
               >
                 {locale === 'zh' ? '全部' : 'All'}
               </Button>
@@ -643,12 +643,12 @@ export function TracksPage({
                 <Button
                   key={yr}
                   type="button"
-                  variant={selectedYear === yr ? 'default' : 'ghost'}
+                  variant={selectedYear === yr ? 'primary' : 'ghost'}
                   size="sm"
                   onClick={() =>
                     setSelectedYear(selectedYear === yr ? null : yr)
                   }
-                  className="h-7 rounded-full px-3 font-mono text-xs tabular-nums"
+                  className="h-7 rounded-md px-3 font-mono text-xs tabular-nums"
                 >
                   {yr}
                 </Button>
@@ -673,10 +673,10 @@ export function TracksPage({
               <div className="ml-auto flex items-center gap-1.5">
                 <Button
                   type="button"
-                  variant={sportFilter === null ? 'default' : 'outline'}
+                  variant={sportFilter === null ? 'primary' : 'secondary'}
                   size="sm"
                   onClick={() => setSportFilter(null)}
-                  className="h-7 rounded-full px-3 text-xs"
+                  className="h-7 rounded-md px-3 text-xs"
                 >
                   {locale === 'zh' ? '全部' : 'All'}
                 </Button>
@@ -686,12 +686,12 @@ export function TracksPage({
                     <Button
                       key={value}
                       type="button"
-                      variant={sportFilter === value ? 'default' : 'outline'}
+                      variant={sportFilter === value ? 'primary' : 'secondary'}
                       size="sm"
                       onClick={() =>
                         setSportFilter(sportFilter === value ? null : value)
                       }
-                      className="h-7 rounded-full px-3 text-xs"
+                      className="h-7 rounded-md px-3 text-xs"
                     >
                       {label}
                     </Button>
@@ -816,7 +816,7 @@ export function TracksPage({
                   <button
                     type="button"
                     onClick={() => setSortBy('date')}
-                    className={cn(
+                    className={cx(
                       'cursor-pointer transition-colors',
                       sortBy === 'date'
                         ? 'text-foreground font-semibold'
@@ -829,7 +829,7 @@ export function TracksPage({
                   <button
                     type="button"
                     onClick={() => setSortBy('distance')}
-                    className={cn(
+                    className={cx(
                       'cursor-pointer transition-colors',
                       sortBy === 'distance'
                         ? 'text-foreground font-semibold'

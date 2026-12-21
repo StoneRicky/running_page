@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 interface RouteMapProps {
   activities: Activity[];
@@ -280,13 +280,13 @@ export function RouteMap({
   return (
     <div
       ref={cardRef}
-      className={cn(
-        'border-border bg-card relative h-[360px] overflow-hidden rounded-2xl border shadow-xs sm:h-[460px] lg:h-[560px]',
+      className={cx(
+        'relative h-[360px] overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xs sm:h-[460px] lg:h-[560px] dark:border-gray-800 dark:bg-[#090E1A]',
         className
       )}
     >
       {selectedActivity && (
-        <div className="glass-thick absolute top-3 left-3 z-10 max-w-[calc(100%-4.5rem)] rounded-2xl border px-3.5 py-2.5">
+        <div className="absolute top-3 left-3 z-10 max-w-[calc(100%-4.5rem)] rounded-lg border border-gray-200 bg-white/95 px-3.5 py-2.5 shadow-md backdrop-blur-xs dark:border-gray-800 dark:bg-[#090E1A]/95">
           <div className="mb-1 flex items-center justify-between gap-3">
             <Button
               type="button"

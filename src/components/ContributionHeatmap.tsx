@@ -337,7 +337,7 @@ export function ContributionHeatmap({
         <div className="flex items-center gap-1">
           <Button
             type="button"
-            variant={selectedYear === 'all' ? 'default' : 'ghost'}
+            variant={selectedYear === 'all' ? 'primary' : 'ghost'}
             size="sm"
             onClick={() => handleSelectYear('all')}
             className="h-7 px-2.5 text-xs"
@@ -363,7 +363,7 @@ export function ContributionHeatmap({
             <Button
               key={y}
               type="button"
-              variant={selectedYear === y ? 'default' : 'ghost'}
+              variant={selectedYear === y ? 'primary' : 'ghost'}
               size="sm"
               onClick={() => handleSelectYear(y)}
               className="h-7 px-2.5 font-mono text-xs tabular-nums"

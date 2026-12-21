@@ -69,7 +69,7 @@ export function MobileOverviewTab({
               href={BLOG_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="glass-regular text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-medium text-gray-600 shadow-xs transition-colors hover:bg-gray-50 hover:text-gray-900 dark:border-gray-800 dark:bg-[#090E1A] dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-gray-50"
             >
               {locale === 'zh' ? '博客' : 'Blog'}
               <ArrowUpRight className="size-3 opacity-70" />
@@ -80,7 +80,7 @@ export function MobileOverviewTab({
               href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="glass-regular text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-medium text-gray-600 shadow-xs transition-colors hover:bg-gray-50 hover:text-gray-900 dark:border-gray-800 dark:bg-[#090E1A] dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-gray-50"
             >
               GitHub
               <ArrowUpRight className="size-3 opacity-70" />
@@ -184,17 +184,11 @@ export function MobileTracksTab({
         className="gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <TabsList className="glass-regular h-9 rounded-full border p-1">
-            <TabsTrigger
-              value="logs"
-              className="rounded-full px-3 text-xs font-medium"
-            >
+          <TabsList variant="solid" className="h-9 p-1">
+            <TabsTrigger value="logs" className="px-3 text-xs">
               {t('activityLog')}
             </TabsTrigger>
-            <TabsTrigger
-              value="footprint"
-              className="rounded-full px-3 text-xs font-medium"
-            >
+            <TabsTrigger value="footprint" className="px-3 text-xs">
               {t('footprint')}
             </TabsTrigger>
           </TabsList>
@@ -208,7 +202,7 @@ export function MobileTracksTab({
             <SelectTrigger
               size="sm"
               aria-label={locale === 'zh' ? '选择年份' : 'Select year'}
-              className="glass-regular h-9 gap-1.5 rounded-full border px-2.5 font-mono text-xs font-semibold tabular-nums"
+              className="h-9 gap-1.5 rounded-md border-gray-200 bg-white px-2.5 font-mono text-xs font-semibold tabular-nums dark:border-gray-800 dark:bg-[#090E1A]"
             >
               <Calendar className="text-primary size-3.5" />
               <SelectValue />
@@ -288,7 +282,7 @@ export function MobileStatsTab({
         onClick={onOpenSummary}
         className="block w-full text-left active:scale-[0.98]"
       >
-        <Card className="glass-regular-hover hover:border-primary/40 flex flex-row items-center justify-between gap-2 px-4 py-3.5 transition-all">
+        <Card className="flex flex-row items-center justify-between gap-2 px-4 py-3.5 transition-all hover:border-gray-300 hover:bg-gray-50/70 dark:hover:border-gray-700 dark:hover:bg-gray-900/60">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="bg-primary/12 text-primary inline-flex size-8 shrink-0 items-center justify-center rounded-full">
               <BarChart3 className="size-4" />

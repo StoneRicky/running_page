@@ -6,7 +6,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 interface ActivityLogProps {
   activities: Activity[];
@@ -76,7 +76,7 @@ export function ActivityLog({
         <div className="flex items-center gap-2">
           <h2 className="text-base font-bold sm:text-lg">{t('activityLog')}</h2>
           <Badge
-            variant="secondary"
+            variant="neutral"
             className="font-mono text-[11px] font-medium tabular-nums"
           >
             {year === null ? t('all') : year}
@@ -102,13 +102,13 @@ export function ActivityLog({
           <Button
             key={val}
             type="button"
-            variant={distFilter === val ? 'default' : 'outline'}
+            variant={distFilter === val ? 'primary' : 'secondary'}
             size="sm"
             onClick={() => {
               setDistFilter(val);
               setPage(0);
             }}
-            className="h-7 rounded-full px-2.5 text-xs"
+            className="h-7 rounded-md px-2.5 text-xs"
           >
             {label}
           </Button>
@@ -146,7 +146,7 @@ export function ActivityLog({
                   type="button"
                   title={a.name ? `${a.name} · ${dateTimeStr}` : dateTimeStr}
                   onClick={() => onSelectActivity?.(isSelected ? null : a)}
-                  className={cn(
+                  className={cx(
                     'grid w-full cursor-pointer grid-cols-[1fr_4.5rem_4rem_2.75rem] items-center gap-1.5 rounded-md px-2 py-2 text-left transition-colors',
                     isSelected
                       ? 'bg-primary/12 ring-primary/35 ring-1'
@@ -186,7 +186,7 @@ export function ActivityLog({
       <div className="border-border/80 mt-3 flex shrink-0 items-center justify-between border-t pt-3">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="icon-sm"
           onClick={() => setPage((p) => Math.max(0, p - 1))}
           disabled={safePage === 0}
@@ -200,7 +200,7 @@ export function ActivityLog({
         </span>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="icon-sm"
           onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
           disabled={safePage >= totalPages - 1}

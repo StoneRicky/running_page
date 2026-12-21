@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import TopProjectedStat from '@/components/TopProjectedStat';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 type Page = 'home' | 'summary' | 'tracks' | 'target';
 
@@ -61,11 +61,11 @@ export function Header({
   ];
 
   return (
-    <header className="glass-thick sticky top-0 z-40 border-b">
+    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur-xs dark:border-gray-800 dark:bg-[#090E1A]/95">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-x-3 gap-y-0 px-4 py-2.5 sm:gap-3 sm:px-6 sm:py-4">
         {/* Logo + Projected Stat (collapses on mobile scroll) */}
         <div
-          className={cn(
+          className={cx(
             'grid w-full transition-[grid-template-rows,opacity,margin] duration-200 ease-out sm:block sm:w-auto sm:opacity-100',
             collapsed
               ? 'pointer-events-none mb-0 grid-rows-[0fr] opacity-0 sm:pointer-events-auto'
@@ -92,12 +92,12 @@ export function Header({
               <Button
                 key={item.page}
                 type="button"
-                variant={item.page === page ? 'secondary' : 'ghost'}
+                variant={item.page === page ? 'light' : 'ghost'}
                 size="sm"
                 onClick={() => onNavigate(item.page)}
-                className={cn(
+                className={cx(
                   item.page === page
-                    ? 'bg-primary/10 text-primary hover:bg-primary/15'
+                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-400 dark:hover:bg-blue-950'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -116,7 +116,7 @@ export function Header({
                 <SelectTrigger
                   size="sm"
                   aria-label={locale === 'zh' ? '选择年份' : 'Select year'}
-                  className="h-8 gap-1.5 rounded-full border-black/10 bg-white/90 px-2.5 font-mono text-xs font-semibold tabular-nums hover:bg-white dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15"
+                  className="h-8 gap-1.5 rounded-md border-gray-300 bg-white px-2.5 font-mono text-xs font-semibold tabular-nums hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900"
                 >
                   <Calendar className="text-primary size-3.5" />
                   <SelectValue />

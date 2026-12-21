@@ -1,16 +1,8 @@
 import { useState, useEffect, useMemo, memo } from 'react';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from 'recharts';
 import type { Activity } from '@/types';
+import { AreaChart } from '@/components/ui/area-chart';
 import { DIST_UNIT, M_TO_DIST } from '@/utils/yearTargetUtils';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 interface ProgressLineChartProps {
   year: number;
@@ -46,32 +38,36 @@ const CustomChartTooltip = ({ active, payload }: CustomTooltipProps) => {
   const diff = actual !== null ? Number((actual - expected).toFixed(1)) : null;
 
   return (
-    <div className="border-border bg-popover/95 text-popover-foreground pointer-events-none min-w-[170px] rounded-lg border px-3.5 py-2.5 text-xs shadow-lg backdrop-blur-md">
-      <div className="border-border text-primary mb-1.5 border-b pb-1 font-mono text-xs font-bold tabular-nums">
+    <div className="pointer-events-none min-w-[170px] rounded-md border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 shadow-md dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
+      <div className="mb-1.5 border-b border-gray-200 pb-1 font-mono text-xs font-bold text-blue-600 tabular-nums dark:border-gray-800 dark:text-blue-400">
         {data.date}
       </div>
       <div className="my-1 flex items-center justify-between gap-3">
-        <span className="bg-primary h-1.5 w-1.5 shrink-0 rounded-full" />
-        <span className="text-muted-foreground mr-auto">实际累计</span>
-        <span className="text-primary font-mono font-bold tabular-nums">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+        <span className="mr-auto text-gray-500 dark:text-gray-400">
+          实际累计
+        </span>
+        <span className="font-mono font-bold text-blue-600 tabular-nums dark:text-blue-400">
           {actual !== null ? `${actual.toFixed(1)} ${DIST_UNIT}` : '未到该日期'}
         </span>
       </div>
       <div className="my-1 flex items-center justify-between gap-3">
-        <span className="bg-muted-foreground/60 h-1.5 w-1.5 shrink-0 rounded-full" />
-        <span className="text-muted-foreground mr-auto">基准目标</span>
-        <span className="text-foreground font-mono font-semibold tabular-nums">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gray-400 dark:bg-gray-500" />
+        <span className="mr-auto text-gray-500 dark:text-gray-400">
+          基准目标
+        </span>
+        <span className="font-mono font-semibold text-gray-900 tabular-nums dark:text-gray-50">
           {expected.toFixed(1)} {DIST_UNIT}
         </span>
       </div>
       {diff !== null && (
-        <div className="border-border mt-1.5 border-t border-dashed pt-1.5 text-right font-mono text-[11px] tabular-nums">
+        <div className="mt-1.5 border-t border-dashed border-gray-200 pt-1.5 text-right font-mono text-[11px] tabular-nums dark:border-gray-800">
           <span
-            className={cn(
+            className={cx(
               'font-semibold',
               diff >= 0
                 ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-muted-foreground'
+                : 'text-gray-500 dark:text-gray-400'
             )}
           >
             {diff >= 0 ? `超前进度 +${diff}` : `落后进度 ${diff}`} {DIST_UNIT}
@@ -220,105 +216,36 @@ function ProgressLineChart({
       <div className="text-muted-foreground mb-2.5 flex items-center justify-between gap-2 text-xs whitespace-nowrap sm:text-sm">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="border-muted-foreground inline-block h-[2px] w-3 border-t border-dashed" />
+            <span className="inline-block h-[2px] w-3 border-t border-dashed border-gray-400 dark:border-gray-500" />
             <span>理论进度</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="bg-primary inline-block h-[2.5px] w-3 rounded-full" />
-            <span className="text-primary font-semibold">实际累计</span>
+            <span className="inline-block h-[2.5px] w-3 rounded-full bg-blue-500" />
+            <span className="font-semibold text-blue-600 dark:text-blue-400">
+              实际累计
+            </span>
           </div>
         </div>
         <span className="text-xs">单位 {DIST_UNIT}</span>
       </div>
 
-      {/* Recharts Container */}
-      <div className="animate-in fade-in-0 h-[250px] w-full min-w-0 duration-200 sm:h-[320px]">
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-          minWidth={0}
-          minHeight={0}
-        >
-          <LineChart
-            data={chartData}
-            margin={{ top: 8, right: 12, left: 0, bottom: 2 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="var(--border)"
-              vertical={false}
-            />
-            <XAxis
-              dataKey="day"
-              ticks={monthTicks}
-              interval={0}
-              tickFormatter={(val: number) => tickMap[val] || ''}
-              stroke="var(--muted-foreground)"
-              tick={{
-                fill: 'var(--muted-foreground)',
-                fontSize: 12,
-              }}
-              tickLine={false}
-              axisLine={{ stroke: 'var(--border)' }}
-            />
-            <YAxis
-              width={36}
-              tickMargin={2}
-              domain={[0, yDomainMax]}
-              stroke="var(--muted-foreground)"
-              tick={{
-                fill: 'var(--muted-foreground)',
-                fontSize: 12,
-              }}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(val: number) =>
-                val >= 1000 ? `${(val / 1000).toFixed(1)}k` : `${val}`
-              }
-            />
-            <Tooltip
-              content={<CustomChartTooltip />}
-              cursor={{
-                stroke: 'var(--primary)',
-                strokeWidth: 1,
-                strokeDasharray: '2 2',
-                opacity: 0.5,
-              }}
-            />
-            <Line
-              type="linear"
-              dataKey="expected"
-              name="参照线"
-              stroke="var(--muted-foreground)"
-              strokeDasharray="4 4"
-              strokeWidth={1.5}
-              opacity={0.55}
-              dot={false}
-              activeDot={false}
-              isAnimationActive={false}
-              isUpdateAnimationActive={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="actual"
-              name="实际线"
-              stroke="var(--primary)"
-              strokeWidth={2.25}
-              dot={false}
-              connectNulls={false}
-              activeDot={{
-                r: 4.5,
-                fill: 'var(--primary)',
-                stroke: 'var(--card)',
-                strokeWidth: 2,
-              }}
-              isAnimationActive={true}
-              animationDuration={300}
-              animationEasing="ease-out"
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      {/* Tremor AreaChart */}
+      <AreaChart
+        data={chartData}
+        index="day"
+        categories={['expected', 'actual']}
+        colors={['gray', 'blue']}
+        dashedCategories={['expected']}
+        xAxisTicks={monthTicks}
+        xAxisTickFormatter={(val) => tickMap[Number(val)] || ''}
+        yAxisDomain={[0, yDomainMax]}
+        yAxisWidth={40}
+        yAxisTickFormatter={(val) =>
+          val >= 1000 ? `${(val / 1000).toFixed(1)}k` : `${val}`
+        }
+        customTooltip={<CustomChartTooltip />}
+        className="h-[250px] sm:h-[320px]"
+      />
     </div>
   );
 }

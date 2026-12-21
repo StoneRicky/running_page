@@ -5,7 +5,7 @@ import { formatDistance } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 interface CalendarWidgetProps {
   activities: Activity[];
@@ -156,7 +156,7 @@ export function CalendarWidget({
               }}
               onMouseEnter={() => d.distance > 0 && setHoveredDay(i)}
               onMouseLeave={() => setHoveredDay(null)}
-              className={cn(
+              className={cx(
                 'relative flex items-center justify-center',
                 d.day > 0 && d.activities.length > 0 && 'cursor-pointer'
               )}
@@ -173,7 +173,7 @@ export function CalendarWidget({
                     />
                   )}
                   <span
-                    className={cn(
+                    className={cx(
                       'relative text-[10px] leading-none font-medium tabular-nums transition-all',
                       isHovered
                         ? 'text-foreground'

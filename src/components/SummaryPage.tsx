@@ -1,28 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from 'recharts';
-import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Flame,
-  Heart,
   Minus,
   Plus,
-  Zap,
 } from 'lucide-react';
 import type { Activity } from '@/types';
 import { formatPace, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { useIsMobile } from '@/hooks/useMobileLayout';
+import { BarChart } from '@/components/ui/bar-chart';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -37,11 +25,12 @@ import {
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
+  TableRoot,
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 type Dimension = 'year' | 'month' | 'day';
 
@@ -162,8 +151,8 @@ function SummaryChartTooltip({
   const row = payload[0].payload;
 
   return (
-    <div className="border-border bg-popover/95 text-popover-foreground pointer-events-none min-w-[175px] rounded-lg border px-3.5 py-2.5 text-xs shadow-lg backdrop-blur-md">
-      <div className="border-border text-primary mb-1.5 border-b pb-1 font-mono text-xs font-bold tabular-nums">
+    <div className="pointer-events-none min-w-[175px] rounded-md border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 shadow-md dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
+      <div className="mb-1.5 border-b border-gray-200 pb-1 font-mono text-xs font-bold text-blue-600 tabular-nums dark:border-gray-800 dark:text-blue-400">
         {row.label}
       </div>
       <div className="my-1 flex items-center justify-between gap-4">
@@ -472,13 +461,13 @@ export function SummaryPage({
       {/* Top Toolbar */}
       {isMobile ? (
         <div className="space-y-3">
-          <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5">
+          <div className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white py-1 pr-3.5 pl-1.5 shadow-xs dark:border-gray-800 dark:bg-[#090E1A]">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+              className="text-foreground h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/50 dark:hover:text-blue-400"
             >
               <ArrowLeft className="size-3.5" />
               {isZh ? '返回' : 'Back'}
@@ -504,7 +493,7 @@ export function SummaryPage({
                     key={value}
                     type="button"
                     onClick={() => setDimension(value)}
-                    className={cn(
+                    className={cx(
                       'relative flex h-11 cursor-pointer items-center justify-center text-sm transition-colors select-none',
                       active
                         ? 'text-foreground font-semibold'
@@ -640,13 +629,13 @@ export function SummaryPage({
         </div>
       ) : (
         <div className="grid grid-cols-[auto_1fr] items-center gap-2.5 md:flex md:items-center md:gap-2">
-          <div className="glass-regular inline-flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1.5 sm:gap-2.5 sm:pr-4">
+          <div className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white py-1 pr-3.5 pl-1.5 shadow-xs sm:gap-2.5 sm:pr-4 dark:border-gray-800 dark:bg-[#090E1A]">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-foreground hover:bg-primary/10 hover:text-primary h-7 gap-1.5 rounded-full px-2.5 text-xs font-medium"
+              className="text-foreground h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/50 dark:hover:text-blue-400"
             >
               <ArrowLeft className="size-3.5" />
               {isZh ? '返回' : 'Back'}
@@ -662,23 +651,14 @@ export function SummaryPage({
             onValueChange={(v) => setDimension(v as Dimension)}
             className="justify-self-end"
           >
-            <TabsList className="glass-regular h-9 w-36 rounded-full border bg-[var(--glass-regular-bg)] p-1">
-              <TabsTrigger
-                value="year"
-                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
-              >
+            <TabsList variant="solid" className="h-9 w-36 p-1">
+              <TabsTrigger value="year" className="flex-1 px-2 text-xs">
                 {isZh ? '全部' : 'All'}
               </TabsTrigger>
-              <TabsTrigger
-                value="month"
-                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
-              >
+              <TabsTrigger value="month" className="flex-1 px-2 text-xs">
                 {isZh ? '年' : 'Year'}
               </TabsTrigger>
-              <TabsTrigger
-                value="day"
-                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground rounded-full px-2 text-xs font-medium"
-              >
+              <TabsTrigger value="day" className="flex-1 px-2 text-xs">
                 {isZh ? '月' : 'Month'}
               </TabsTrigger>
             </TabsList>
@@ -686,7 +666,7 @@ export function SummaryPage({
 
           {dimension !== 'year' && (
             <div className="col-span-2 flex items-center justify-end gap-2 md:col-auto md:ml-auto">
-              <div className="glass-regular inline-flex h-9 w-36 items-center justify-between rounded-full border p-0.5">
+              <div className="inline-flex h-9 w-36 items-center justify-between rounded-md border border-gray-200 bg-white p-0.5 shadow-xs dark:border-gray-800 dark:bg-[#090E1A]">
                 <Button
                   type="button"
                   variant="ghost"
@@ -694,7 +674,7 @@ export function SummaryPage({
                   disabled={prevYear === null}
                   onClick={() => prevYear !== null && setSelectedYear(prevYear)}
                   aria-label={isZh ? '上一年' : 'Previous year'}
-                  className="h-7 w-7 rounded-full"
+                  className="h-7 w-7 rounded-sm"
                 >
                   <Minus className="size-3.5" />
                 </Button>
@@ -705,7 +685,7 @@ export function SummaryPage({
                   <SelectTrigger
                     size="sm"
                     aria-label={isZh ? '选择年份' : 'Select year'}
-                    className="h-7 justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-mono text-xs font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
+                    className="h-7 justify-center gap-1 rounded-sm border-0 bg-transparent px-1.5 font-mono text-xs font-semibold tabular-nums shadow-none hover:bg-gray-100 focus:ring-0 dark:bg-transparent dark:hover:bg-gray-800"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -728,14 +708,14 @@ export function SummaryPage({
                   disabled={nextYear === null}
                   onClick={() => nextYear !== null && setSelectedYear(nextYear)}
                   aria-label={isZh ? '下一年' : 'Next year'}
-                  className="h-7 w-7 rounded-full"
+                  className="h-7 w-7 rounded-sm"
                 >
                   <Plus className="size-3.5" />
                 </Button>
               </div>
 
               {dimension === 'day' && (
-                <div className="glass-regular inline-flex h-9 w-36 items-center justify-between rounded-full border p-0.5">
+                <div className="inline-flex h-9 w-36 items-center justify-between rounded-md border border-gray-200 bg-white p-0.5 shadow-xs dark:border-gray-800 dark:bg-[#090E1A]">
                   <Button
                     type="button"
                     variant="ghost"
@@ -743,7 +723,7 @@ export function SummaryPage({
                     disabled={!canPrevMonth}
                     onClick={() => handleShiftMonth(-1)}
                     aria-label={isZh ? '上一月' : 'Previous month'}
-                    className="h-7 w-7 rounded-full"
+                    className="h-7 w-7 rounded-sm"
                   >
                     <Minus className="size-3.5" />
                   </Button>
@@ -754,7 +734,7 @@ export function SummaryPage({
                     <SelectTrigger
                       size="sm"
                       aria-label={isZh ? '选择月份' : 'Select month'}
-                      className="h-7 justify-center gap-1 rounded-md border-0 bg-transparent px-1.5 font-mono text-xs font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
+                      className="h-7 justify-center gap-1 rounded-sm border-0 bg-transparent px-1.5 font-mono text-xs font-semibold tabular-nums shadow-none hover:bg-gray-100 focus:ring-0 dark:bg-transparent dark:hover:bg-gray-800"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -780,7 +760,7 @@ export function SummaryPage({
                     disabled={!canNextMonth}
                     onClick={() => handleShiftMonth(1)}
                     aria-label={isZh ? '下一月' : 'Next month'}
-                    className="h-7 w-7 rounded-full"
+                    className="h-7 w-7 rounded-sm"
                   >
                     <Plus className="size-3.5" />
                   </Button>
@@ -791,145 +771,95 @@ export function SummaryPage({
         </div>
       )}
 
-      {/* Layer 1: Interactive Recharts Bar Chart */}
-      <Card className="gap-0 p-4 sm:p-5">
+      {/* Layer 1: Interactive Tremor BarChart */}
+      <Card className="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold tracking-tight">{chartTitle}</h2>
           {!isMobile && (
             <span className="text-muted-foreground text-xs">{chartHint}</span>
           )}
         </div>
-        <div className="h-[260px] w-full sm:h-[290px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={chartRows}
-              margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
-            >
-              <CartesianGrid
-                vertical={false}
-                stroke="var(--border)"
-                strokeOpacity={0.6}
-                strokeDasharray="3 3"
-              />
-              <XAxis
-                dataKey="chartLabel"
-                tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                interval={dimension === 'day' ? 1 : 0}
-              />
-              <YAxis
-                tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v: number) => `${v}`}
-              />
-              <Tooltip
-                content={<SummaryChartTooltip isZh={isZh} />}
-                cursor={{ fill: 'var(--primary)', fillOpacity: 0.08 }}
-              />
-              <Bar
-                dataKey="distanceKm"
-                fill="var(--primary)"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={44}
-                className={isMobile ? undefined : 'cursor-pointer'}
-                onClick={
-                  isMobile
-                    ? undefined
-                    : (_data, index) => {
-                        const row = chartRows[index];
-                        if (row && row.count > 0) {
-                          handleRowOrBarActivate(row);
-                        }
-                      }
+        <BarChart
+          data={chartRows}
+          index="chartLabel"
+          categories={['distanceKm']}
+          colors={['blue']}
+          xAxisInterval={dimension === 'day' ? 1 : 0}
+          barClassName={isMobile ? undefined : 'cursor-pointer'}
+          customTooltip={<SummaryChartTooltip isZh={isZh} />}
+          onBarClick={
+            isMobile
+              ? undefined
+              : (row) => {
+                  if (row.count > 0) {
+                    handleRowOrBarActivate(row);
+                  }
                 }
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+          }
+          className="h-[260px] sm:h-[290px]"
+        />
       </Card>
 
-      {/* Layer 2: 4-Cell KPI Overview Strip */}
+      {/* Layer 2: 4-Cell Tremor KPI Overview Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-fitness-move/12 text-fitness-move inline-flex size-6 items-center justify-center rounded-full">
-              <Flame className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              {isZh ? '总跑量' : 'Total Distance'}
-            </span>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight tabular-nums">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {isZh ? '总跑量' : 'Total Distance'}
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
             {kpi.totalDistanceKm.toFixed(1)}
-            <span className="text-muted-foreground ml-1 text-xs font-normal">
+            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
               km
             </span>
           </p>
-          <p className="text-muted-foreground mt-1 font-mono text-xs tabular-nums">
+          <p className="mt-1 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
             {avgPeriodLabel} {kpi.avgPerActivePeriodKm.toFixed(1)} km
           </p>
         </Card>
 
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-fitness-exercise/12 text-fitness-exercise inline-flex size-6 items-center justify-center rounded-full">
-              <Zap className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              {isZh ? '跑步次数' : 'Total Runs'}
-            </span>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight tabular-nums">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {isZh ? '跑步次数' : 'Total Runs'}
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
             {kpi.totalCount}
-            <span className="text-muted-foreground ml-1 text-xs font-normal">
+            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
               {isZh ? '次' : 'runs'}
             </span>
           </p>
-          <p className="text-muted-foreground mt-1 font-mono text-xs tabular-nums">
+          <p className="mt-1 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
             {isZh
               ? `活跃 ${kpi.activeDays} 天`
               : `${kpi.activeDays} active days`}
           </p>
         </Card>
 
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-fitness-stand/12 text-fitness-stand inline-flex size-6 items-center justify-center rounded-full">
-              <Clock className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              {isZh ? '累计时长' : 'Duration'}
-            </span>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight tabular-nums">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {isZh ? '累计时长' : 'Duration'}
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
             {formatTotalDuration(kpi.totalSeconds)}
           </p>
-          <p className="text-muted-foreground mt-1 font-mono text-xs tabular-nums">
+          <p className="mt-1 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
             {isZh ? '均配速' : 'Avg Pace'}{' '}
             {kpi.avgSpeed > 0 ? `${formatPace(kpi.avgSpeed)} /km` : '--'}
           </p>
         </Card>
 
-        <Card className="gap-0 p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="bg-fitness-heart/12 text-fitness-heart inline-flex size-6 items-center justify-center rounded-full">
-              <Heart className="size-3.5" />
-            </span>
-            <span className="text-muted-foreground text-xs font-medium">
-              {isZh ? '平均心率' : 'Avg Heart Rate'}
-            </span>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight tabular-nums">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+            {isZh ? '平均心率' : 'Avg Heart Rate'}
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
             {kpi.avgHr !== null ? kpi.avgHr : '--'}
             {kpi.avgHr !== null && (
-              <span className="text-muted-foreground ml-1 text-xs font-normal">
+              <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
                 bpm
               </span>
             )}
           </p>
-          <p className="text-muted-foreground mt-1 truncate font-mono text-[11px] tabular-nums sm:text-xs">
+          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
             {isZh
               ? `爬升 ${kpi.totalElevation}m · 最远 ${kpi.maxSingleDistanceKm.toFixed(1)}km`
               : `Elev ${kpi.totalElevation}m · Max ${kpi.maxSingleDistanceKm.toFixed(1)}km`}
@@ -956,107 +886,112 @@ export function SummaryPage({
                 : 'No running records in this period'}
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-muted-foreground text-xs font-medium">
-                    {isZh ? '周期' : 'Period'}
-                  </TableHead>
-                  <TableHead className="text-muted-foreground text-right text-xs font-medium">
-                    {isZh ? '跑量' : 'Distance'}
-                  </TableHead>
-                  <TableHead className="text-muted-foreground text-right text-xs font-medium">
-                    {isZh ? '次数' : 'Runs'}
-                  </TableHead>
-                  <TableHead className="text-muted-foreground text-right text-xs font-medium">
-                    {isZh ? '时长' : 'Duration'}
-                  </TableHead>
-                  <TableHead className="text-muted-foreground text-right text-xs font-medium">
-                    {isZh ? '均配速' : 'Avg Pace'}
-                  </TableHead>
-                  <TableHead className="text-muted-foreground hidden text-right text-xs font-medium sm:table-cell">
-                    {isZh ? '均心率' : 'Avg HR'}
-                  </TableHead>
-                  <TableHead className="text-muted-foreground hidden text-right text-xs font-medium md:table-cell">
-                    {isZh ? '爬升' : 'Elevation'}
-                  </TableHead>
-                  <TableHead className="text-muted-foreground hidden text-right text-xs font-medium md:table-cell">
-                    {isZh ? '单次最远' : 'Longest'}
-                  </TableHead>
-                  <TableHead className="w-7" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tableRows.map((row) => {
-                  const ratio =
-                    maxRowDistanceKm > 0
-                      ? Math.min(100, (row.distanceKm / maxRowDistanceKm) * 100)
-                      : 0;
-                  const clickable = row.count > 0;
-                  return (
-                    <TableRow
-                      key={row.key}
-                      onClick={() => clickable && handleRowOrBarActivate(row)}
-                      className={cn(
-                        'border-border/50 transition-colors',
-                        clickable
-                          ? 'hover:bg-primary/6 cursor-pointer'
-                          : 'opacity-50'
-                      )}
-                    >
-                      <TableCell className="font-mono text-xs font-semibold tabular-nums sm:text-sm">
-                        {row.label}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="inline-flex items-center justify-end gap-2.5">
-                          <div className="bg-muted/70 hidden h-1.5 w-20 overflow-hidden rounded-full sm:block">
-                            <div
-                              className="bg-primary h-full rounded-full transition-all"
-                              style={{ width: `${ratio}%` }}
-                            />
-                          </div>
-                          <span className="text-primary min-w-[68px] font-mono text-xs font-bold tabular-nums sm:text-sm">
-                            {(row.distanceMeters / 1000).toFixed(1)}
-                            <span className="text-muted-foreground ml-0.5 text-[11px] font-normal">
-                              km
-                            </span>
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs tabular-nums sm:text-sm">
-                        {row.count}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs tabular-nums sm:text-sm">
-                        {formatTotalDuration(row.totalSeconds)}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs tabular-nums sm:text-sm">
-                        {row.avgSpeed > 0
-                          ? `${formatPace(row.avgSpeed)}/km`
-                          : '--'}
-                      </TableCell>
-                      <TableCell className="hidden text-right font-mono text-xs tabular-nums sm:table-cell sm:text-sm">
-                        {row.avgHr !== null ? `${row.avgHr}` : '--'}
-                      </TableCell>
-                      <TableCell className="hidden text-right font-mono text-xs tabular-nums sm:text-sm md:table-cell">
-                        {row.totalElevation > 0
-                          ? `${row.totalElevation} m`
-                          : '--'}
-                      </TableCell>
-                      <TableCell className="hidden text-right font-mono text-xs tabular-nums sm:text-sm md:table-cell">
-                        {row.maxDistanceKm > 0
-                          ? `${row.maxDistanceKm.toFixed(1)} km`
-                          : '--'}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground pr-2 text-right">
-                        {clickable && (
-                          <ChevronRight className="inline size-4" />
+            <TableRoot>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell className="text-muted-foreground font-medium">
+                      {isZh ? '周期' : 'Period'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
+                      {isZh ? '跑量' : 'Distance'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
+                      {isZh ? '次数' : 'Runs'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
+                      {isZh ? '时长' : 'Duration'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
+                      {isZh ? '均配速' : 'Avg Pace'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="text-muted-foreground hidden text-right font-medium sm:table-cell">
+                      {isZh ? '均心率' : 'Avg HR'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="text-muted-foreground hidden text-right font-medium md:table-cell">
+                      {isZh ? '爬升' : 'Elevation'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="text-muted-foreground hidden text-right font-medium md:table-cell">
+                      {isZh ? '单次最远' : 'Longest'}
+                    </TableHeaderCell>
+                    <TableHeaderCell className="w-7" />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {tableRows.map((row) => {
+                    const ratio =
+                      maxRowDistanceKm > 0
+                        ? Math.min(
+                            100,
+                            (row.distanceKm / maxRowDistanceKm) * 100
+                          )
+                        : 0;
+                    const clickable = row.count > 0;
+                    return (
+                      <TableRow
+                        key={row.key}
+                        onClick={() => clickable && handleRowOrBarActivate(row)}
+                        className={cx(
+                          'transition-colors',
+                          clickable
+                            ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900/60'
+                            : 'opacity-50'
                         )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                      >
+                        <TableCell className="text-foreground font-mono text-xs font-semibold tabular-nums sm:text-sm">
+                          {row.label}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="inline-flex items-center justify-end gap-2.5">
+                            <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-blue-100 sm:block dark:bg-blue-500/20">
+                              <div
+                                className="h-full rounded-full bg-blue-600 transition-all dark:bg-blue-500"
+                                style={{ width: `${ratio}%` }}
+                              />
+                            </div>
+                            <span className="min-w-[68px] font-mono text-xs font-bold text-blue-600 tabular-nums sm:text-sm dark:text-blue-400">
+                              {(row.distanceMeters / 1000).toFixed(1)}
+                              <span className="text-muted-foreground ml-0.5 text-[11px] font-normal">
+                                km
+                              </span>
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs tabular-nums sm:text-sm">
+                          {row.count}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs tabular-nums sm:text-sm">
+                          {formatTotalDuration(row.totalSeconds)}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs tabular-nums sm:text-sm">
+                          {row.avgSpeed > 0
+                            ? `${formatPace(row.avgSpeed)}/km`
+                            : '--'}
+                        </TableCell>
+                        <TableCell className="hidden text-right font-mono text-xs tabular-nums sm:table-cell sm:text-sm">
+                          {row.avgHr !== null ? `${row.avgHr}` : '--'}
+                        </TableCell>
+                        <TableCell className="hidden text-right font-mono text-xs tabular-nums sm:text-sm md:table-cell">
+                          {row.totalElevation > 0
+                            ? `${row.totalElevation} m`
+                            : '--'}
+                        </TableCell>
+                        <TableCell className="hidden text-right font-mono text-xs tabular-nums sm:text-sm md:table-cell">
+                          {row.maxDistanceKm > 0
+                            ? `${row.maxDistanceKm.toFixed(1)} km`
+                            : '--'}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground pr-2 text-right">
+                          {clickable && (
+                            <ChevronRight className="inline size-4" />
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableRoot>
           )}
         </Card>
       )}

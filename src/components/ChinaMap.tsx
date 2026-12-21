@@ -5,7 +5,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { extractProvince } from '@/hooks/useActivities';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { cx } from '@/lib/utils';
 
 interface ChinaMapProps {
   activities: Activity[];
@@ -183,7 +183,7 @@ export function ChinaMap({
                 fill={fill}
                 stroke="var(--background)"
                 strokeWidth="0.5"
-                className={cn(
+                className={cx(
                   'transition-all duration-150',
                   visited ? 'cursor-pointer' : 'cursor-default'
                 )}

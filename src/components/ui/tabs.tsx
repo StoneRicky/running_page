@@ -1,63 +1,117 @@
-import type * as React from 'react';
-import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { cn } from '@/lib/utils';
+import { createContext, use, type ComponentPropsWithoutRef } from 'react';
+import * as TabsPrimitives from '@radix-ui/react-tabs';
+import { cx, focusRing } from '@/lib/utils';
+
+type TabsListVariant = 'line' | 'solid';
+
+const TabsListVariantContext = createContext<TabsListVariant>('line');
 
 function Tabs({
+  orientation = 'horizontal',
   className,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
+}: ComponentPropsWithoutRef<typeof TabsPrimitives.Root>) {
   return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      className={cn('flex flex-col gap-2', className)}
+    <TabsPrimitives.Root
+      orientation={orientation}
+      className={cx('flex flex-col', className)}
       {...props}
     />
   );
 }
 
+interface TabsListProps extends ComponentPropsWithoutRef<
+  typeof TabsPrimitives.List
+> {
+  variant?: TabsListVariant;
+}
+
+const variantStyles: Record<TabsListVariant, string> = {
+  line: cx(
+    'flex items-center justify-start border-b',
+    'border-gray-200 dark:border-gray-800'
+  ),
+  solid: cx(
+    'inline-flex items-center justify-center rounded-md border p-1',
+    'border-gray-200 dark:border-gray-800',
+    'bg-gray-100 dark:bg-gray-900'
+  ),
+};
+
 function TabsList({
   className,
+  variant = 'line',
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List>) {
+}: TabsListProps) {
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      className={cn(
-        'bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]',
-        className
-      )}
+    <TabsPrimitives.List
+      className={cx(variantStyles[variant], className)}
       {...props}
-    />
+    >
+      <TabsListVariantContext value={variant}>
+        {children}
+      </TabsListVariantContext>
+    </TabsPrimitives.List>
   );
+}
+
+function getVariantStyles(tabVariant: TabsListVariant) {
+  switch (tabVariant) {
+    case 'line':
+      return cx(
+        '-mb-px items-center justify-center border-b-2 border-transparent px-3 pb-2 text-sm font-medium whitespace-nowrap transition-all',
+        'text-gray-500 dark:text-gray-500',
+        'hover:text-gray-700 dark:hover:text-gray-400',
+        'hover:border-gray-300 dark:hover:border-gray-400',
+        'data-[state=active]:border-blue-500 data-[state=active]:text-blue-600',
+        'dark:data-[state=active]:border-blue-500 dark:data-[state=active]:text-blue-400',
+        'data-disabled:pointer-events-none data-disabled:text-gray-300 dark:data-disabled:text-gray-700'
+      );
+    case 'solid':
+      return cx(
+        'inline-flex items-center justify-center rounded-sm px-3 py-1 text-sm font-medium whitespace-nowrap ring-1 transition-all ring-inset',
+        'text-gray-500 dark:text-gray-400',
+        'hover:text-gray-700 dark:hover:text-gray-200',
+        'ring-transparent',
+        'data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-xs',
+        'dark:data-[state=active]:bg-gray-950 dark:data-[state=active]:text-gray-50',
+        'data-disabled:pointer-events-none data-disabled:text-gray-400 dark:data-disabled:text-gray-600'
+      );
+  }
 }
 
 function TabsTrigger({
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+}: ComponentPropsWithoutRef<typeof TabsPrimitives.Trigger>) {
+  const variant = use(TabsListVariantContext);
   return (
-    <TabsPrimitive.Trigger
-      data-slot="tabs-trigger"
-      className={cn(
-        "data-[state=active]:bg-background dark:data-[state=active]:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 text-foreground dark:text-muted-foreground inline-flex h-[calc(100%-1px)] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-xs [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    <TabsPrimitives.Trigger
+      className={cx(
+        'cursor-pointer',
+        getVariantStyles(variant),
+        focusRing,
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </TabsPrimitives.Trigger>
   );
 }
 
 function TabsContent({
   className,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Content>) {
+}: ComponentPropsWithoutRef<typeof TabsPrimitives.Content>) {
   return (
-    <TabsPrimitive.Content
-      data-slot="tabs-content"
-      className={cn('flex-1 outline-none', className)}
+    <TabsPrimitives.Content
+      className={cx('outline-hidden', focusRing, className)}
       {...props}
     />
   );
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent };
+export { Tabs, TabsContent, TabsList, TabsTrigger };
