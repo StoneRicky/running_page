@@ -6,10 +6,15 @@ import {
   calculateYearTargetStat,
   type YearTargetStat,
 } from '@/utils/yearTargetUtils';
+import {
+  computeMonthlyGoalTracker,
+  type MonthlyGoalStatus,
+} from '@/utils/summaryAnalytics';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { Tracker, type TrackerBlockProps } from '@/components/ui/tracker';
 import { cx } from '@/lib/utils';
 import ProgressLineChart from './ProgressLineChart';
 
@@ -68,6 +73,40 @@ const YearTargetModal = ({
   const stats: YearTargetStat = useMemo(() => {
     return calculateYearTargetStat(selectedYear, activities);
   }, [selectedYear, activities]);
+
+  const monthlyTracker = useMemo(
+    () =>
+      computeMonthlyGoalTracker({
+        activities,
+        year: selectedYear,
+        targetDistanceKm: stats.targetDistance,
+        isZh: true,
+      }),
+    [activities, selectedYear, stats.targetDistance]
+  );
+
+  const trackerColorMap: Record<MonthlyGoalStatus, string> = {
+    hit: 'bg-emerald-500',
+    current: 'bg-blue-500',
+    miss: 'bg-amber-400/85 dark:bg-amber-500/75',
+    future: 'bg-gray-200 dark:bg-gray-800',
+  };
+
+  const monthlyTrackerData: TrackerBlockProps[] = monthlyTracker.items.map(
+    (item) => {
+      const diffText =
+        item.status === 'future'
+          ? '未到来'
+          : item.diffKm >= 0
+            ? `超额 +${item.diffKm.toFixed(1)} ${DIST_UNIT}`
+            : `差额 ${item.diffKm.toFixed(1)} ${DIST_UNIT}`;
+      return {
+        key: item.month,
+        color: trackerColorMap[item.status],
+        tooltip: `${selectedYear}年${item.month}月 · ${item.distanceKm.toFixed(1)} / ${item.targetKm.toFixed(1)} ${DIST_UNIT}（${diffText}）`,
+      };
+    }
+  );
 
   const dateValue = stats.isCompleted
     ? formatShortDate(stats.completionDate, selectedYear) || '已完成'
@@ -235,9 +274,9 @@ const YearTargetModal = ({
         </div>
       </Card>
 
-      {/* Layer 2: Trend Line Chart Card */}
-      <Card className="gap-0 p-4 sm:p-6">
-        <h2 className="mb-3 text-sm font-semibold tracking-tight">
+      {/* Layer 2: Trend Area Chart Card */}
+      <Card className="p-4 sm:p-6">
+        <h2 className="mb-3 text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
           {selectedYear} 年累计跑量趋势
         </h2>
         <ProgressLineChart
@@ -247,52 +286,117 @@ const YearTargetModal = ({
         />
       </Card>
 
+      {/* Layer 2.5: 12-Month Goal Tracker */}
+      <Card className="p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+              月度达标追踪
+            </h2>
+            <p className="mt-0.5 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
+              按当月天数折算 · 日均 {monthlyTracker.dailyTargetKm.toFixed(2)}{' '}
+              {DIST_UNIT}
+            </p>
+          </div>
+          <Badge
+            variant={
+              monthlyTracker.elapsedMonths > 0 &&
+              monthlyTracker.hitCount >= monthlyTracker.elapsedMonths
+                ? 'success'
+                : 'neutral'
+            }
+          >
+            <span className="font-mono tabular-nums">
+              {monthlyTracker.hitCount} / 12 个月达标
+            </span>
+          </Badge>
+        </div>
+
+        <Tracker data={monthlyTrackerData} className="h-8 gap-1" />
+
+        <div className="mt-1.5 grid grid-cols-12 gap-1 text-center font-mono text-[10px] text-gray-500 tabular-nums sm:text-[11px] dark:text-gray-400">
+          {monthlyTracker.items.map((item) => (
+            <span key={item.month}>{item.label}</span>
+          ))}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 tabular-nums dark:border-gray-800/80 dark:text-gray-400">
+          <span className="font-mono">
+            月均实际 {monthlyTracker.avgMonthlyKm.toFixed(1)} {DIST_UNIT}
+            {monthlyTracker.bestMonth &&
+              ` · 最高 ${monthlyTracker.bestMonth.month}月 (${monthlyTracker.bestMonth.distanceKm.toFixed(1)} ${DIST_UNIT})`}
+          </span>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <span className="size-2 rounded-[2px] bg-emerald-500" />
+              达标
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="size-2 rounded-[2px] bg-blue-500" />
+              进行中
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="size-2 rounded-[2px] bg-amber-400/85 dark:bg-amber-500/75" />
+              未达标
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="size-2 rounded-[2px] bg-gray-200 dark:bg-gray-800" />
+              未到
+            </span>
+          </div>
+        </div>
+      </Card>
+
       {/* Layer 3: 4-Cell Tremor KPI Overview Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {/* Tile 1: Projected / Final Distance */}
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {stats.isPastYear ? '最终跑量' : '全年预计'}
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
-            {formatNumber(
-              stats.isPastYear
-                ? stats.completedDistance
-                : stats.projectedYearDistance,
-              1
-            )}
-            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
-              {DIST_UNIT}
-            </span>
-          </p>
-          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
+        <Card className="flex flex-col justify-between gap-2 p-4">
+          <div>
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {stats.isPastYear ? '最终跑量' : '全年预计'}
+            </p>
+            <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
+              {formatNumber(
+                stats.isPastYear
+                  ? stats.completedDistance
+                  : stats.projectedYearDistance,
+                1
+              )}
+              <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
+                {DIST_UNIT}
+              </span>
+            </p>
+          </div>
+          <p className="truncate border-t border-gray-100 pt-2.5 font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:border-gray-800/80 dark:text-gray-400">
             理论应跑 {formatNumber(stats.expectedDistance, 0)} {DIST_UNIT}
           </p>
         </Card>
 
         {/* Tile 2: Estimated / Completion Date */}
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {stats.isCompleted
-              ? '达标日期'
-              : stats.isPastYear
-                ? '挑战结果'
-                : '预计达标'}
-          </p>
-          <p
-            title={dateFullText}
-            className={cx(
-              'mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums',
-              stats.isCompleted
-                ? 'text-emerald-600 dark:text-emerald-400'
+        <Card className="flex flex-col justify-between gap-2 p-4">
+          <div>
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {stats.isCompleted
+                ? '达标日期'
                 : stats.isPastYear
-                  ? 'text-gray-500 dark:text-gray-400'
-                  : 'text-gray-900 dark:text-gray-50'
-            )}
-          >
-            {dateValue}
-          </p>
-          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
+                  ? '挑战结果'
+                  : '预计达标'}
+            </p>
+            <p
+              title={dateFullText}
+              className={cx(
+                'mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums',
+                stats.isCompleted
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : stats.isPastYear
+                    ? 'text-gray-500 dark:text-gray-400'
+                    : 'text-gray-900 dark:text-gray-50'
+              )}
+            >
+              {dateValue}
+            </p>
+          </div>
+          <p className="truncate border-t border-gray-100 pt-2.5 font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:border-gray-800/80 dark:text-gray-400">
             {stats.isPastYear
               ? `${selectedYear} 已结束`
               : stats.isCompleted
@@ -302,58 +406,53 @@ const YearTargetModal = ({
         </Card>
 
         {/* Tile 3: Actual Daily Pace */}
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {stats.isPastYear ? '当年日均' : '当前日均'}
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
-            {stats.actualDailyDistance.toFixed(2)}
-            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
-              {DIST_UNIT}/天
-            </span>
-          </p>
-          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
+        <Card className="flex flex-col justify-between gap-2 p-4">
+          <div>
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {stats.isPastYear ? '当年日均' : '当前日均'}
+            </p>
+            <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
+              {stats.actualDailyDistance.toFixed(2)}
+              <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
+                {DIST_UNIT}/天
+              </span>
+            </p>
+          </div>
+          <p className="truncate border-t border-gray-100 pt-2.5 font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:border-gray-800/80 dark:text-gray-400">
             {stats.runCount} 次 · 活跃 {stats.activeRunDays} 天
           </p>
         </Card>
 
         {/* Tile 4: Required Daily Quota */}
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            剩余日均
-          </p>
-          {stats.isPastYear ? (
-            <>
+        <Card className="flex flex-col justify-between gap-2 p-4">
+          <div>
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              剩余日均
+            </p>
+            {stats.isPastYear ? (
               <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-500 dark:text-gray-400">
                 已结算
               </p>
-              <p className="mt-1 truncate font-mono text-[11px] text-gray-500 sm:text-xs dark:text-gray-400">
-                年度已结束
-              </p>
-            </>
-          ) : stats.isCompleted ? (
-            <>
+            ) : stats.isCompleted ? (
               <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
                 已达标
               </p>
-              <p className="mt-1 truncate text-[11px] text-gray-500 sm:text-xs dark:text-gray-400">
-                无需额外配额
-              </p>
-            </>
-          ) : (
-            <>
+            ) : (
               <p className="mt-2 font-mono text-2xl font-semibold tracking-tight whitespace-nowrap text-gray-900 tabular-nums dark:text-gray-50">
                 {stats.requiredDailyDistance.toFixed(2)}
                 <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
                   {DIST_UNIT}/天
                 </span>
               </p>
-              <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
-                周 {stats.requiredWeeklyDistance.toFixed(1)} · 月{' '}
-                {stats.requiredMonthlyDistance.toFixed(0)} {DIST_UNIT}
-              </p>
-            </>
-          )}
+            )}
+          </div>
+          <p className="truncate border-t border-gray-100 pt-2.5 font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:border-gray-800/80 dark:text-gray-400">
+            {stats.isPastYear
+              ? '年度已结束'
+              : stats.isCompleted
+                ? '无需额外配额'
+                : `周 ${stats.requiredWeeklyDistance.toFixed(1)} · 月 ${stats.requiredMonthlyDistance.toFixed(0)} ${DIST_UNIT}`}
+          </p>
         </Card>
       </div>
     </Container>

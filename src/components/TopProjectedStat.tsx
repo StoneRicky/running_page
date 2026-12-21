@@ -121,7 +121,7 @@ export default function TopProjectedStat({
       title={t('projectedTooltip')}
       onClick={() => onOpenModal?.(currentYear)}
     >
-      <span className="bg-primary/12 text-primary group-hover:bg-primary group-hover:text-primary-foreground inline-flex h-full shrink-0 items-center rounded-full px-2 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs">
+      <span className="bg-primary/12 text-primary group-hover:bg-primary group-hover:text-primary-foreground inline-flex h-full shrink-0 items-center rounded-sm px-2 text-[11px] font-semibold tracking-wide whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs">
         {t('projectedTitle')}
       </span>
       <span className="inline-flex items-center gap-1.5">

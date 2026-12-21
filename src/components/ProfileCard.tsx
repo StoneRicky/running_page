@@ -81,7 +81,7 @@ export function ProfileCard({
       <div className="grid grid-cols-3 divide-x divide-gray-200 border-t border-gray-200 pt-3 dark:divide-gray-800 dark:border-gray-800">
         <div className="pr-3">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {t('activities')}
+            {locale === 'zh' ? '活动次数' : 'Activities'}
           </p>
           <p className="mt-0.5 font-mono text-base font-semibold text-gray-900 tabular-nums dark:text-gray-50">
             {totalCount.toLocaleString()}
@@ -89,7 +89,7 @@ export function ProfileCard({
         </div>
         <div className="px-3">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {t('years')}
+            {locale === 'zh' ? '活跃年份' : 'Years'}
           </p>
           <p className="mt-0.5 font-mono text-base font-semibold text-gray-900 tabular-nums dark:text-gray-50">
             {yearsActive}
@@ -97,7 +97,7 @@ export function ProfileCard({
         </div>
         <div className="pl-3">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {locale === 'zh' ? '累计时长' : 'Time'}
+            {locale === 'zh' ? '累计时长' : 'Duration'}
           </p>
           <p className="mt-0.5 font-mono text-base font-semibold text-gray-900 tabular-nums dark:text-gray-50">
             {formatHours(totalSeconds)}

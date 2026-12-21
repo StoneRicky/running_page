@@ -39,6 +39,17 @@ export const getTotalDaysInYear = (year: number): number => {
   return isLeapYear(year) ? 366 : 365;
 };
 
+export const getYearlyTargetKm = (year: number): number => year;
+
+export const getMonthlyTargetKm = (year: number, month: number): number => {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  return (getYearlyTargetKm(year) * daysInMonth) / getTotalDaysInYear(year);
+};
+
+export const getWeeklyTargetKm = (year: number): number => {
+  return (getYearlyTargetKm(year) * 7) / getTotalDaysInYear(year);
+};
+
 export const calculateYearTargetStat = (
   targetYear: number,
   activities: Activity[]
@@ -81,7 +92,7 @@ export const calculateYearTargetStat = (
 
   const completedDistance =
     yearActivities.reduce((sum, a) => sum + (a.distance || 0), 0) / M_TO_DIST;
-  const targetDistance = targetYear; // 2025 -> 2025 km, 2026 -> 2026 km
+  const targetDistance = getYearlyTargetKm(targetYear); // 2025 -> 2025 km, 2026 -> 2026 km
 
   const progressRate =
     targetDistance > 0 ? (completedDistance / targetDistance) * 100 : 0;

@@ -1,18 +1,39 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
+  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   Minus,
   Plus,
+  TrendingDown,
+  TrendingUp,
 } from 'lucide-react';
 import type { Activity } from '@/types';
-import { formatPace, parseMovingTime } from '@/hooks/useActivities';
+import { formatPace } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
 import { useIsMobile } from '@/hooks/useMobileLayout';
+import {
+  computeSummaryAnalytics,
+  formatPaceSeconds,
+  formatTotalDuration,
+  parseLocalDateParts,
+  type ChartMetric,
+  type Dimension,
+  type PeriodRow,
+} from '@/utils/summaryAnalytics';
+import { Badge } from '@/components/ui/badge';
 import { BarChart } from '@/components/ui/bar-chart';
+import { BarList, type BarListItem } from '@/components/ui/bar-list';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CategoryBar } from '@/components/ui/category-bar';
+import {
+  getColorClassName,
+  type AvailableChartColorsKeys,
+} from '@/components/ui/chart-utils';
 import {
   Select,
   SelectContent,
@@ -32,7 +53,8 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cx } from '@/lib/utils';
 
-type Dimension = 'year' | 'month' | 'day';
+type SortKey = 'period' | 'distance' | 'count' | 'duration' | 'pace' | 'hr';
+type SortDir = 'asc' | 'desc';
 
 interface SummaryPageProps {
   activities: Activity[];
@@ -41,23 +63,6 @@ interface SummaryPageProps {
   onBack: () => void;
   onSelectActivity: (activity: Activity) => void;
   onEnsureYears?: (years: number[]) => void;
-}
-
-interface PeriodRow {
-  key: string;
-  label: string;
-  chartLabel: string;
-  distanceMeters: number;
-  distanceKm: number;
-  count: number;
-  totalSeconds: number;
-  avgSpeed: number;
-  avgHr: number | null;
-  totalElevation: number;
-  maxDistanceKm: number;
-  activities: Activity[];
-  drillYear?: number;
-  drillMonth?: number;
 }
 
 interface TooltipPayloadItem {
@@ -69,134 +74,145 @@ interface SummaryChartTooltipProps {
   active?: boolean;
   payload?: TooltipPayloadItem[];
   isZh: boolean;
-}
-
-function formatTotalDuration(totalSeconds: number): string {
-  if (totalSeconds <= 0) return '0m';
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
-function parseLocalDateParts(startDateLocal: string) {
-  const dateKey = startDateLocal.slice(0, 10);
-  return {
-    dateKey,
-    year: Number(dateKey.slice(0, 4)),
-    month: Number(dateKey.slice(5, 7)),
-    day: Number(dateKey.slice(8, 10)),
-  };
-}
-
-function buildPeriodRow(params: {
-  key: string;
-  label: string;
-  chartLabel: string;
-  items: Activity[];
-  drillYear?: number;
-  drillMonth?: number;
-}): PeriodRow {
-  const { key, label, chartLabel, items, drillYear, drillMonth } = params;
-  const sorted = [...items].sort((a, b) =>
-    b.start_date_local.localeCompare(a.start_date_local)
-  );
-  let distanceMeters = 0;
-  let totalSeconds = 0;
-  let hrSum = 0;
-  let hrCount = 0;
-  let totalElevation = 0;
-  let maxDistanceMeters = 0;
-
-  for (const a of sorted) {
-    distanceMeters += a.distance;
-    totalSeconds += parseMovingTime(a.moving_time);
-    if (a.average_heartrate && a.average_heartrate > 0) {
-      hrSum += a.average_heartrate;
-      hrCount += 1;
-    }
-    if (a.elevation_gain && a.elevation_gain > 0) {
-      totalElevation += a.elevation_gain;
-    }
-    if (a.distance > maxDistanceMeters) {
-      maxDistanceMeters = a.distance;
-    }
-  }
-
-  const distanceKm = Number((distanceMeters / 1000).toFixed(1));
-  return {
-    key,
-    label,
-    chartLabel,
-    distanceMeters,
-    distanceKm,
-    count: sorted.length,
-    totalSeconds,
-    avgSpeed: totalSeconds > 0 ? distanceMeters / totalSeconds : 0,
-    avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : null,
-    totalElevation: Math.round(totalElevation),
-    maxDistanceKm: Number((maxDistanceMeters / 1000).toFixed(1)),
-    activities: sorted,
-    drillYear,
-    drillMonth,
-  };
+  activeMetric: ChartMetric;
 }
 
 function SummaryChartTooltip({
   active,
   payload,
   isZh,
+  activeMetric,
 }: SummaryChartTooltipProps) {
   if (!active || !payload || !payload.length) return null;
   const row = payload[0].payload;
 
   return (
-    <div className="pointer-events-none min-w-[175px] rounded-md border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 shadow-md dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
+    <div className="pointer-events-none min-w-[180px] rounded-md border border-gray-200 bg-white px-3.5 py-2.5 text-xs text-gray-900 shadow-md dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50">
       <div className="mb-1.5 border-b border-gray-200 pb-1 font-mono text-xs font-bold text-blue-600 tabular-nums dark:border-gray-800 dark:text-blue-400">
         {row.label}
       </div>
       <div className="my-1 flex items-center justify-between gap-4">
-        <span className="text-muted-foreground">
+        <span className="text-gray-500 dark:text-gray-400">
           {isZh ? '跑量' : 'Distance'}
         </span>
-        <span className="font-mono font-bold tabular-nums">
+        <span
+          className={cx(
+            'font-mono tabular-nums',
+            activeMetric === 'distance' ? 'font-bold' : 'font-medium'
+          )}
+        >
           {(row.distanceMeters / 1000).toFixed(1)} km
         </span>
       </div>
       <div className="my-1 flex items-center justify-between gap-4">
-        <span className="text-muted-foreground">{isZh ? '次数' : 'Runs'}</span>
-        <span className="font-mono font-semibold tabular-nums">
+        <span className="text-gray-500 dark:text-gray-400">
+          {isZh ? '次数' : 'Runs'}
+        </span>
+        <span className="font-mono font-medium tabular-nums">
           {row.count} {isZh ? '次' : ''}
         </span>
       </div>
       <div className="my-1 flex items-center justify-between gap-4">
-        <span className="text-muted-foreground">
+        <span className="text-gray-500 dark:text-gray-400">
           {isZh ? '时长' : 'Duration'}
         </span>
-        <span className="font-mono font-semibold tabular-nums">
+        <span
+          className={cx(
+            'font-mono tabular-nums',
+            activeMetric === 'duration' ? 'font-bold' : 'font-medium'
+          )}
+        >
           {formatTotalDuration(row.totalSeconds)}
         </span>
       </div>
       <div className="my-1 flex items-center justify-between gap-4">
-        <span className="text-muted-foreground">
+        <span className="text-gray-500 dark:text-gray-400">
           {isZh ? '均配速' : 'Avg Pace'}
         </span>
-        <span className="font-mono font-semibold tabular-nums">
+        <span
+          className={cx(
+            'font-mono tabular-nums',
+            activeMetric === 'pace' ? 'font-bold' : 'font-medium'
+          )}
+        >
           {row.avgSpeed > 0 ? `${formatPace(row.avgSpeed)} /km` : '--'}
         </span>
       </div>
       {row.avgHr !== null && (
         <div className="my-1 flex items-center justify-between gap-4">
-          <span className="text-muted-foreground">
+          <span className="text-gray-500 dark:text-gray-400">
             {isZh ? '均心率' : 'Avg HR'}
           </span>
-          <span className="font-mono font-semibold tabular-nums">
+          <span
+            className={cx(
+              'font-mono tabular-nums',
+              activeMetric === 'hr' ? 'font-bold' : 'font-medium'
+            )}
+          >
             {row.avgHr} bpm
           </span>
         </div>
       )}
     </div>
   );
+}
+
+interface SortHeaderProps {
+  label: string;
+  column: SortKey;
+  sortKey: SortKey;
+  sortDir: SortDir;
+  onSort: (key: SortKey) => void;
+  align?: 'left' | 'right';
+  className?: string;
+}
+
+function SortHeader({
+  label,
+  column,
+  sortKey,
+  sortDir,
+  onSort,
+  align = 'right',
+  className,
+}: SortHeaderProps) {
+  const active = sortKey === column;
+  const Icon = !active ? ArrowUpDown : sortDir === 'asc' ? ArrowUp : ArrowDown;
+
+  return (
+    <TableHeaderCell
+      className={cx(
+        'text-muted-foreground font-medium',
+        align === 'right' ? 'text-right' : 'text-left',
+        className
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={cx(
+          'inline-flex cursor-pointer items-center gap-1 transition-colors hover:text-gray-900 dark:hover:text-gray-50',
+          align === 'right' && 'flex-row-reverse',
+          active && 'text-gray-900 dark:text-gray-50'
+        )}
+      >
+        <span>{label}</span>
+        <Icon
+          className={cx(
+            'size-3 shrink-0',
+            active ? 'text-blue-600 dark:text-blue-400' : 'opacity-45'
+          )}
+        />
+      </button>
+    </TableHeaderCell>
+  );
+}
+
+function formatSignedNumber(val: number, unit: string, decimals = 0): string {
+  const sign = val > 0 ? '+' : val < 0 ? '-' : '';
+  const abs =
+    decimals > 0 ? Math.abs(val).toFixed(decimals) : String(Math.abs(val));
+  return `${sign}${abs}${unit}`;
 }
 
 export function SummaryPage({
@@ -216,6 +232,7 @@ export function SummaryPage({
   }, [availableYears, onEnsureYears]);
 
   const [dimension, setDimension] = useState<Dimension>('month');
+  const [chartMetric, setChartMetric] = useState<ChartMetric>('distance');
   const [selectedYear, setSelectedYear] = useState<number>(latestYear);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => {
     let latestMonth = 0;
@@ -227,140 +244,170 @@ export function SummaryPage({
     }
     return latestMonth > 0 ? latestMonth : new Date().getMonth() + 1;
   });
+  const [sortKey, setSortKey] = useState<SortKey>('period');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
 
-  const { chartRows, tableRows, maxRowDistanceKm, kpi } = useMemo(() => {
-    let rows: PeriodRow[];
-    let scopedActivities: Activity[] = [];
+  const analytics = useMemo(
+    () =>
+      computeSummaryAnalytics({
+        activities,
+        availableYears,
+        dimension,
+        selectedYear,
+        selectedMonth,
+        isZh,
+      }),
+    [activities, availableYears, dimension, isZh, selectedMonth, selectedYear]
+  );
 
-    if (dimension === 'year') {
-      scopedActivities = activities;
-      const byYear = new Map<number, Activity[]>();
-      for (const yr of availableYears) {
-        byYear.set(yr, []);
+  const {
+    chartRows,
+    tableRows,
+    maxRowDistanceKm,
+    kpi,
+    comparison,
+    distanceBuckets,
+    weekdayStats,
+    topRuns,
+  } = analytics;
+
+  const sortedTableRows = useMemo(() => {
+    const list = [...tableRows];
+    list.sort((a, b) => {
+      let diff = 0;
+      switch (sortKey) {
+        case 'period':
+          diff = a.key.localeCompare(b.key);
+          break;
+        case 'distance':
+          diff = a.distanceMeters - b.distanceMeters;
+          break;
+        case 'count':
+          diff = a.count - b.count;
+          break;
+        case 'duration':
+          diff = a.totalSeconds - b.totalSeconds;
+          break;
+        case 'pace': {
+          const pa = a.avgPaceSec ?? Number.POSITIVE_INFINITY;
+          const pb = b.avgPaceSec ?? Number.POSITIVE_INFINITY;
+          diff = pa - pb;
+          break;
+        }
+        case 'hr': {
+          const ha = a.avgHr ?? -1;
+          const hb = b.avgHr ?? -1;
+          diff = ha - hb;
+          break;
+        }
       }
-      for (const a of activities) {
-        const { year } = parseLocalDateParts(a.start_date_local);
-        const list = byYear.get(year) ?? [];
-        list.push(a);
-        byYear.set(year, list);
-      }
-      const ascYears = Array.from(byYear.keys()).sort((a, b) => a - b);
-      rows = ascYears.map((yr) =>
-        buildPeriodRow({
-          key: String(yr),
-          label: isZh ? `${yr}年` : String(yr),
-          chartLabel: String(yr),
-          items: byYear.get(yr) ?? [],
-          drillYear: yr,
-        })
-      );
-    } else if (dimension === 'month') {
-      const byMonth = new Map<number, Activity[]>();
-      for (let m = 1; m <= 12; m += 1) {
-        byMonth.set(m, []);
-      }
-      for (const a of activities) {
-        const { year, month } = parseLocalDateParts(a.start_date_local);
-        if (year !== selectedYear) continue;
-        scopedActivities.push(a);
-        byMonth.get(month)?.push(a);
-      }
-      rows = Array.from({ length: 12 }, (_, idx) => {
-        const m = idx + 1;
-        return buildPeriodRow({
-          key: `${selectedYear}-${String(m).padStart(2, '0')}`,
-          label: isZh
-            ? `${selectedYear}年${m}月`
-            : `${selectedYear}-${String(m).padStart(2, '0')}`,
-          chartLabel: isZh ? `${m}月` : `M${m}`,
-          items: byMonth.get(m) ?? [],
-          drillYear: selectedYear,
-          drillMonth: m,
-        });
-      });
+      return sortDir === 'asc' ? diff : -diff;
+    });
+    return list;
+  }, [tableRows, sortDir, sortKey]);
+
+  const handleSort = (column: SortKey) => {
+    if (sortKey === column) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
-      const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
-      const byDay = new Map<number, Activity[]>();
-      for (let d = 1; d <= daysInMonth; d += 1) {
-        byDay.set(d, []);
-      }
-      for (const a of activities) {
-        const { year, month, day } = parseLocalDateParts(a.start_date_local);
-        if (year !== selectedYear || month !== selectedMonth) continue;
-        scopedActivities.push(a);
-        byDay.get(day)?.push(a);
-      }
-      rows = Array.from({ length: daysInMonth }, (_, idx) => {
-        const d = idx + 1;
-        const dateStr = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        return buildPeriodRow({
-          key: dateStr,
-          label: dateStr,
-          chartLabel: String(d),
-          items: byDay.get(d) ?? [],
-        });
-      });
+      setSortKey(column);
+      setSortDir(column === 'pace' ? 'asc' : 'desc');
     }
+  };
 
-    const activeRowsDesc = [...rows]
-      .reverse()
-      .filter((r) => (dimension === 'year' ? true : r.count > 0));
-
-    const maxDist = rows.reduce((max, r) => Math.max(max, r.distanceKm), 0);
-
-    // Scope-level KPIs
-    let totalDistanceMeters = 0;
-    let totalSeconds = 0;
-    let hrSum = 0;
-    let hrCount = 0;
-    let totalElevation = 0;
-    let maxSingleMeters = 0;
-    const activeDayKeys = new Set<string>();
-
-    for (const a of scopedActivities) {
-      totalDistanceMeters += a.distance;
-      totalSeconds += parseMovingTime(a.moving_time);
-      activeDayKeys.add(a.start_date_local.slice(0, 10));
-      if (a.average_heartrate && a.average_heartrate > 0) {
-        hrSum += a.average_heartrate;
-        hrCount += 1;
+  const chartConfig = useMemo(() => {
+    const configs: Record<
+      ChartMetric,
+      {
+        category: keyof PeriodRow & string;
+        color: AvailableChartColorsKeys;
+        formatter: (v: number) => string;
+        yAxisWidth: number;
+        yAxisDomain?: [number | 'auto', number | 'auto'];
+        titleZh: string;
+        titleEn: string;
       }
-      if (a.elevation_gain && a.elevation_gain > 0) {
-        totalElevation += a.elevation_gain;
-      }
-      if (a.distance > maxSingleMeters) {
-        maxSingleMeters = a.distance;
-      }
-    }
-
-    const activePeriodsCount = rows.filter((r) => r.count > 0).length;
-    const totalDistanceKm = totalDistanceMeters / 1000;
-
-    return {
-      chartRows: rows,
-      tableRows: activeRowsDesc,
-      maxRowDistanceKm: maxDist,
-      kpi: {
-        totalDistanceKm,
-        avgPerActivePeriodKm:
-          activePeriodsCount > 0 ? totalDistanceKm / activePeriodsCount : 0,
-        totalCount: scopedActivities.length,
-        activeDays: activeDayKeys.size,
-        totalSeconds,
-        avgSpeed: totalSeconds > 0 ? totalDistanceMeters / totalSeconds : 0,
-        avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : null,
-        totalElevation: Math.round(totalElevation),
-        maxSingleDistanceKm: maxSingleMeters / 1000,
+    > = {
+      distance: {
+        category: 'distanceKm',
+        color: 'blue',
+        formatter: (v) => `${v}`,
+        yAxisWidth: 40,
+        titleZh: '跑量',
+        titleEn: 'Distance',
+      },
+      duration: {
+        category: 'durationHours',
+        color: 'cyan',
+        formatter: (v) => `${v}h`,
+        yAxisWidth: 44,
+        titleZh: '时长',
+        titleEn: 'Duration',
+      },
+      pace: {
+        category: 'avgPaceSec',
+        color: 'emerald',
+        formatter: (v) => formatPaceSeconds(v),
+        yAxisWidth: 46,
+        yAxisDomain: (() => {
+          const values = chartRows
+            .map((r) => r.avgPaceSec)
+            .filter((v): v is number => v !== null && v > 0);
+          if (values.length === 0) return undefined;
+          const min = Math.floor((Math.min(...values) - 20) / 10) * 10;
+          const max = Math.ceil((Math.max(...values) + 15) / 10) * 10;
+          return [Math.max(120, min), max] as [number, number];
+        })(),
+        titleZh: '均配速',
+        titleEn: 'Avg Pace',
+      },
+      hr: {
+        category: 'avgHr',
+        color: 'rose',
+        formatter: (v) => `${v}`,
+        yAxisWidth: 40,
+        yAxisDomain: (() => {
+          const values = chartRows
+            .map((r) => r.avgHr)
+            .filter((v): v is number => v !== null && v > 0);
+          if (values.length === 0) return undefined;
+          const min = Math.floor((Math.min(...values) - 8) / 5) * 5;
+          const max = Math.ceil((Math.max(...values) + 5) / 5) * 5;
+          return [Math.max(60, min), max] as [number, number];
+        })(),
+        titleZh: '均心率',
+        titleEn: 'Avg HR',
       },
     };
-  }, [
-    activities,
-    availableYears,
-    dimension,
-    isZh,
-    selectedMonth,
-    selectedYear,
-  ]);
+    return configs[chartMetric];
+  }, [chartMetric, chartRows]);
+
+  const maxWeekdayKm = useMemo(
+    () => weekdayStats.reduce((max, w) => Math.max(max, w.distanceKm), 0),
+    [weekdayStats]
+  );
+
+  const topRunsById = useMemo(
+    () => new Map(topRuns.map((a) => [String(a.run_id), a])),
+    [topRuns]
+  );
+
+  const topRunsBarData: BarListItem[] = useMemo(
+    () =>
+      topRuns.map((a) => {
+        const dateStr = a.start_date_local.slice(0, 10);
+        const paceStr =
+          a.average_speed > 0 ? ` · ${formatPace(a.average_speed)}/km` : '';
+        return {
+          key: String(a.run_id),
+          name: a.name || (isZh ? '跑步' : 'Run'),
+          sublabel: `${dateStr}${paceStr}`,
+          value: Number((a.distance / 1000).toFixed(2)),
+          displayValue: `${(a.distance / 1000).toFixed(2)} km`,
+        };
+      }),
+    [isZh, topRuns]
+  );
 
   const handleRowOrBarActivate = (row: PeriodRow) => {
     if (dimension === 'year' && row.drillYear !== undefined) {
@@ -437,15 +484,15 @@ export function SummaryPage({
   const chartTitle =
     dimension === 'year'
       ? isZh
-        ? '历年跑量对比'
-        : 'Yearly Distance'
+        ? `历年${chartConfig.titleZh}趋势`
+        : `Yearly ${chartConfig.titleEn}`
       : dimension === 'month'
         ? isZh
-          ? `${selectedYear} 年月度跑量`
-          : `${selectedYear} Monthly Distance`
+          ? `${selectedYear} 年月度${chartConfig.titleZh}`
+          : `${selectedYear} Monthly ${chartConfig.titleEn}`
         : isZh
-          ? `${selectedYear} 年 ${selectedMonth} 月每日跑量`
-          : `${selectedYear}-${String(selectedMonth).padStart(2, '0')} Daily Distance`;
+          ? `${selectedYear} 年 ${selectedMonth} 月每日${chartConfig.titleZh}`
+          : `${selectedYear}-${String(selectedMonth).padStart(2, '0')} Daily ${chartConfig.titleEn}`;
 
   const chartHint =
     dimension === 'day'
@@ -455,6 +502,25 @@ export function SummaryPage({
       : isZh
         ? '点击柱子或表格行可下钻查看明细'
         : 'Click bar or row to drill down';
+
+  const yearSpanLabel =
+    sortedYearsAsc.length > 1
+      ? `${sortedYearsAsc[0]}–${sortedYearsAsc[sortedYearsAsc.length - 1]}`
+      : String(sortedYearsAsc[0] ?? latestYear);
+
+  const renderTrendBadge = (diff: number, text: string) => {
+    const variant = diff > 0 ? 'success' : diff < 0 ? 'error' : 'neutral';
+    return (
+      <Badge variant={variant}>
+        {diff > 0 ? (
+          <TrendingUp className="size-3" />
+        ) : diff < 0 ? (
+          <TrendingDown className="size-3" />
+        ) : null}
+        <span className="font-mono tabular-nums">{text}</span>
+      </Badge>
+    );
+  };
 
   return (
     <main className="mx-auto max-w-[1400px] space-y-5 px-4 py-4 sm:px-6 sm:py-6">
@@ -478,7 +544,7 @@ export function SummaryPage({
             </h1>
           </div>
 
-          <Card className="gap-0 overflow-hidden p-0">
+          <Card className="overflow-hidden p-0">
             <div className="grid grid-cols-3">
               {(
                 [
@@ -504,7 +570,7 @@ export function SummaryPage({
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="bg-primary absolute bottom-1.5 h-[3px] w-5 rounded-full"
+                        className="absolute bottom-1.5 h-[3px] w-5 rounded-full bg-blue-600 dark:bg-blue-500"
                       />
                     )}
                   </button>
@@ -513,7 +579,7 @@ export function SummaryPage({
             </div>
 
             {dimension !== 'year' && (
-              <div className="border-border/50 flex h-11 items-center justify-between border-t px-2">
+              <div className="flex h-11 items-center justify-between border-t border-gray-200 px-2 dark:border-gray-800">
                 <Button
                   type="button"
                   variant="ghost"
@@ -537,7 +603,7 @@ export function SummaryPage({
                         ? '上一月'
                         : 'Previous month'
                   }
-                  className="text-muted-foreground hover:text-foreground size-8 rounded-full"
+                  className="text-muted-foreground hover:text-foreground size-8 rounded-md"
                 >
                   <ChevronLeft className="size-4" />
                 </Button>
@@ -550,7 +616,7 @@ export function SummaryPage({
                     <SelectTrigger
                       size="sm"
                       aria-label={isZh ? '选择年份' : 'Select year'}
-                      className="h-8 justify-center gap-1 rounded-full border-0 bg-transparent px-3 font-mono text-sm font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
+                      className="h-8 justify-center gap-1 rounded-md border-0 bg-transparent px-3 font-mono text-sm font-semibold tabular-nums shadow-none hover:bg-gray-100 focus:ring-0 dark:bg-transparent dark:hover:bg-gray-800"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -578,7 +644,7 @@ export function SummaryPage({
                     <SelectTrigger
                       size="sm"
                       aria-label={isZh ? '选择年月' : 'Select month'}
-                      className="h-8 justify-center gap-1 rounded-full border-0 bg-transparent px-3 font-mono text-sm font-semibold tabular-nums shadow-none hover:bg-black/5 focus-visible:ring-0 dark:bg-transparent dark:hover:bg-white/10"
+                      className="h-8 justify-center gap-1 rounded-md border-0 bg-transparent px-3 font-mono text-sm font-semibold tabular-nums shadow-none hover:bg-gray-100 focus:ring-0 dark:bg-transparent dark:hover:bg-gray-800"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -619,7 +685,7 @@ export function SummaryPage({
                         ? '下一月'
                         : 'Next month'
                   }
-                  className="text-muted-foreground hover:text-foreground size-8 rounded-full"
+                  className="text-muted-foreground hover:text-foreground size-8 rounded-md"
                 >
                   <ChevronRight className="size-4" />
                 </Button>
@@ -771,22 +837,195 @@ export function SummaryPage({
         </div>
       )}
 
-      {/* Layer 1: Interactive Tremor BarChart */}
+      {/* Layer 1: 4-Cell KPI Overview Strip with YoY / MoM Comparison */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {isZh ? '总跑量' : 'Total Distance'}
+            </span>
+            {comparison ? (
+              renderTrendBadge(
+                comparison.distanceDiffKm,
+                formatSignedNumber(comparison.distanceDiffKm, ' km', 1)
+              )
+            ) : (
+              <Badge variant="neutral">
+                <span className="font-mono tabular-nums">{yearSpanLabel}</span>
+              </Badge>
+            )}
+          </div>
+          <p className="font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums sm:text-3xl dark:text-gray-50">
+            {kpi.totalDistanceKm.toFixed(1)}
+            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
+              km
+            </span>
+          </p>
+          <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 tabular-nums dark:border-gray-800/80 dark:text-gray-400">
+            <span className="font-mono">
+              {avgPeriodLabel} {kpi.avgPerActivePeriodKm.toFixed(1)} km
+            </span>
+            <span>
+              {comparison
+                ? comparison.compareLabel
+                : isZh
+                  ? '全周期累计'
+                  : 'All time'}
+            </span>
+          </div>
+        </Card>
+
+        <Card className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {isZh ? '跑步次数' : 'Total Runs'}
+            </span>
+            {comparison ? (
+              renderTrendBadge(
+                comparison.countDiff,
+                formatSignedNumber(comparison.countDiff, isZh ? ' 次' : '')
+              )
+            ) : (
+              <Badge variant="neutral">
+                <span className="font-mono tabular-nums">
+                  {availableYears.length} {isZh ? '年' : 'yrs'}
+                </span>
+              </Badge>
+            )}
+          </div>
+          <p className="font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums sm:text-3xl dark:text-gray-50">
+            {kpi.totalCount}
+            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
+              {isZh ? '次' : 'runs'}
+            </span>
+          </p>
+          <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 tabular-nums dark:border-gray-800/80 dark:text-gray-400">
+            <span className="font-mono">
+              {isZh
+                ? `活跃 ${kpi.activeDays} 天`
+                : `${kpi.activeDays} active days`}
+            </span>
+            <span>
+              {comparison
+                ? comparison.compareLabel
+                : isZh
+                  ? '累计出勤'
+                  : 'Sessions'}
+            </span>
+          </div>
+        </Card>
+
+        <Card className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {isZh ? '累计时长' : 'Duration'}
+            </span>
+            {comparison &&
+              renderTrendBadge(
+                comparison.secondsDiff,
+                formatSignedNumber(
+                  Number((comparison.secondsDiff / 3600).toFixed(1)),
+                  'h',
+                  1
+                )
+              )}
+          </div>
+          <p className="font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums sm:text-3xl dark:text-gray-50">
+            {formatTotalDuration(kpi.totalSeconds)}
+          </p>
+          <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 tabular-nums dark:border-gray-800/80 dark:text-gray-400">
+            <span className="font-mono">
+              {isZh ? '均配速' : 'Avg Pace'}{' '}
+              {kpi.avgSpeed > 0 ? `${formatPace(kpi.avgSpeed)}/km` : '--'}
+            </span>
+            <span>
+              {comparison
+                ? comparison.compareLabel
+                : isZh
+                  ? '运动总耗时'
+                  : 'Total time'}
+            </span>
+          </div>
+        </Card>
+
+        <Card className="flex flex-col justify-between gap-3 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {isZh ? '平均心率' : 'Avg Heart Rate'}
+            </span>
+            {comparison && comparison.hrDiff !== null && (
+              <Badge variant="neutral">
+                <span className="font-mono tabular-nums">
+                  {formatSignedNumber(comparison.hrDiff, ' bpm')}
+                </span>
+              </Badge>
+            )}
+          </div>
+          <p className="font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums sm:text-3xl dark:text-gray-50">
+            {kpi.avgHr !== null ? kpi.avgHr : '--'}
+            {kpi.avgHr !== null && (
+              <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
+                bpm
+              </span>
+            )}
+          </p>
+          <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 tabular-nums dark:border-gray-800/80 dark:text-gray-400">
+            <span className="truncate font-mono">
+              {isZh
+                ? `爬升 ${kpi.totalElevation}m · 最远 ${kpi.maxSingleDistanceKm.toFixed(1)}km`
+                : `Elev ${kpi.totalElevation}m · Max ${kpi.maxSingleDistanceKm.toFixed(1)}km`}
+            </span>
+          </div>
+        </Card>
+      </div>
+
+      {/* Layer 2: Multi-Metric Interactive Tremor BarChart */}
       <Card className="p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight">{chartTitle}</h2>
-          {!isMobile && (
-            <span className="text-muted-foreground text-xs">{chartHint}</span>
-          )}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+              {chartTitle}
+            </h2>
+            {!isMobile && (
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                {chartHint}
+              </p>
+            )}
+          </div>
+          <Tabs
+            value={chartMetric}
+            onValueChange={(v) => setChartMetric(v as ChartMetric)}
+          >
+            <TabsList variant="solid" className="h-8 p-0.5">
+              <TabsTrigger value="distance" className="px-2.5 py-1 text-xs">
+                {isZh ? '跑量' : 'Dist'}
+              </TabsTrigger>
+              <TabsTrigger value="duration" className="px-2.5 py-1 text-xs">
+                {isZh ? '时长' : 'Time'}
+              </TabsTrigger>
+              <TabsTrigger value="pace" className="px-2.5 py-1 text-xs">
+                {isZh ? '均配速' : 'Pace'}
+              </TabsTrigger>
+              <TabsTrigger value="hr" className="px-2.5 py-1 text-xs">
+                {isZh ? '均心率' : 'HR'}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
+
         <BarChart
           data={chartRows}
           index="chartLabel"
-          categories={['distanceKm']}
-          colors={['blue']}
+          categories={[chartConfig.category]}
+          colors={[chartConfig.color]}
+          valueFormatter={chartConfig.formatter}
+          yAxisWidth={chartConfig.yAxisWidth}
+          yAxisDomain={chartConfig.yAxisDomain}
           xAxisInterval={dimension === 'day' ? 1 : 0}
           barClassName={isMobile ? undefined : 'cursor-pointer'}
-          customTooltip={<SummaryChartTooltip isZh={isZh} />}
+          customTooltip={
+            <SummaryChartTooltip isZh={isZh} activeMetric={chartMetric} />
+          }
           onBarClick={
             isMobile
               ? undefined
@@ -800,87 +1039,148 @@ export function SummaryPage({
         />
       </Card>
 
-      {/* Layer 2: 4-Cell Tremor KPI Overview Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {isZh ? '总跑量' : 'Total Distance'}
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
-            {kpi.totalDistanceKm.toFixed(1)}
-            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
-              km
-            </span>
-          </p>
-          <p className="mt-1 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
-            {avgPeriodLabel} {kpi.avgPerActivePeriodKm.toFixed(1)} km
-          </p>
-        </Card>
-
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {isZh ? '跑步次数' : 'Total Runs'}
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
-            {kpi.totalCount}
-            <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
-              {isZh ? '次' : 'runs'}
-            </span>
-          </p>
-          <p className="mt-1 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
-            {isZh
-              ? `活跃 ${kpi.activeDays} 天`
-              : `${kpi.activeDays} active days`}
-          </p>
-        </Card>
-
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {isZh ? '累计时长' : 'Duration'}
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
-            {formatTotalDuration(kpi.totalSeconds)}
-          </p>
-          <p className="mt-1 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
-            {isZh ? '均配速' : 'Avg Pace'}{' '}
-            {kpi.avgSpeed > 0 ? `${formatPace(kpi.avgSpeed)} /km` : '--'}
-          </p>
-        </Card>
-
-        <Card className="p-4">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-            {isZh ? '平均心率' : 'Avg Heart Rate'}
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-gray-900 tabular-nums dark:text-gray-50">
-            {kpi.avgHr !== null ? kpi.avgHr : '--'}
-            {kpi.avgHr !== null && (
-              <span className="ml-1 font-sans text-xs font-normal text-gray-500 dark:text-gray-400">
-                bpm
+      {/* Layer 3: Training Structure Insights (2-Column Grid) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Left: Distance CategoryBar + Weekday Distribution */}
+        <Card className="flex flex-col justify-between gap-5 p-4 sm:p-5">
+          <div>
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <h2 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+                {isZh ? '单次距离结构' : 'Distance Distribution'}
+              </h2>
+              <span className="font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
+                {kpi.totalCount} {isZh ? '次' : 'runs'}
               </span>
-            )}
-          </p>
-          <p className="mt-1 truncate font-mono text-[11px] text-gray-500 tabular-nums sm:text-xs dark:text-gray-400">
-            {isZh
-              ? `爬升 ${kpi.totalElevation}m · 最远 ${kpi.maxSingleDistanceKm.toFixed(1)}km`
-              : `Elev ${kpi.totalElevation}m · Max ${kpi.maxSingleDistanceKm.toFixed(1)}km`}
-          </p>
-        </Card>
-      </div>
+            </div>
 
-      {/* Layer 3: Aligned Detail Comparison Table (Desktop only) */}
-      {!isMobile && (
-        <Card className="gap-0 p-4 sm:p-5">
+            <CategoryBar
+              values={distanceBuckets.map((b) => b.count)}
+              colors={distanceBuckets.map((b) => b.color)}
+              showLabels={false}
+              className="mb-3"
+            />
+
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+              {distanceBuckets.map((bucket) => (
+                <div key={bucket.key} className="space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                    <span
+                      className={cx(
+                        'size-2 shrink-0 rounded-full',
+                        getColorClassName(bucket.color, 'bg')
+                      )}
+                    />
+                    <span className="whitespace-nowrap">{bucket.label}</span>
+                  </div>
+                  <p className="font-mono text-xs font-semibold text-gray-900 tabular-nums dark:text-gray-50">
+                    {bucket.count}
+                    <span className="ml-1 font-normal text-gray-500 dark:text-gray-400">
+                      ({bucket.percent}%)
+                    </span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="border-t border-gray-100 pt-4 dark:border-gray-800/80">
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <h3 className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                {isZh ? '星期跑量偏好' : 'Distance by Weekday'}
+              </h3>
+              <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                {isZh ? '周一至周日累计 km' : 'Mon–Sun total km'}
+              </span>
+            </div>
+
+            <div className="grid h-28 grid-cols-7 items-end gap-2">
+              {weekdayStats.map((wd) => {
+                const heightPct =
+                  maxWeekdayKm > 0 && wd.distanceKm > 0
+                    ? Math.max(
+                        12,
+                        Math.round((wd.distanceKm / maxWeekdayKm) * 100)
+                      )
+                    : 4;
+                const isPeak =
+                  maxWeekdayKm > 0 && wd.distanceKm === maxWeekdayKm;
+                return (
+                  <div
+                    key={wd.dayIndex}
+                    title={`${wd.label}: ${wd.distanceKm} km · ${wd.count} ${isZh ? '次' : 'runs'}`}
+                    className="flex h-full flex-col items-center justify-end gap-1"
+                  >
+                    <span className="font-mono text-[10px] text-gray-500 tabular-nums dark:text-gray-400">
+                      {wd.distanceKm > 0 ? Math.round(wd.distanceKm) : ''}
+                    </span>
+                    <div
+                      className={cx(
+                        'w-full max-w-[32px] rounded-t-sm transition-all',
+                        wd.distanceKm === 0
+                          ? 'bg-gray-100 dark:bg-gray-800'
+                          : isPeak
+                            ? 'bg-blue-600 dark:bg-blue-500'
+                            : 'bg-blue-200 dark:bg-blue-900/70'
+                      )}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                      {wd.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </Card>
+
+        {/* Right: Longest Runs Top 5 (Tremor BarList) */}
+        <Card className="p-4 sm:p-5">
           <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold tracking-tight">
-              {isZh ? '明细汇总' : 'Breakdown'}
+            <h2 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+              {isZh ? '单次最远 Top 5' : 'Longest Runs Top 5'}
             </h2>
-            <span className="text-muted-foreground font-mono text-xs tabular-nums">
-              {isZh ? `共 ${tableRows.length} 项` : `${tableRows.length} items`}
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              {isZh ? '点击查看地图轨迹' : 'Click to inspect route'}
             </span>
           </div>
 
-          {tableRows.length === 0 ? (
-            <div className="text-muted-foreground py-12 text-center text-sm">
+          {topRunsBarData.length === 0 ? (
+            <div className="flex h-40 items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+              {isZh
+                ? '该周期暂无跑步记录'
+                : 'No running records in this period'}
+            </div>
+          ) : (
+            <BarList
+              data={topRunsBarData}
+              onValueChange={(item) => {
+                const activity = item.key
+                  ? topRunsById.get(item.key)
+                  : undefined;
+                if (activity) onSelectActivity(activity);
+              }}
+            />
+          )}
+        </Card>
+      </div>
+
+      {/* Layer 4: Sortable Detail Comparison Table (Desktop only) */}
+      {!isMobile && (
+        <Card className="p-4 sm:p-5">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+              {isZh ? '明细汇总' : 'Breakdown'}
+            </h2>
+            <span className="font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
+              {isZh
+                ? `共 ${sortedTableRows.length} 项`
+                : `${sortedTableRows.length} items`}
+            </span>
+          </div>
+
+          {sortedTableRows.length === 0 ? (
+            <div className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">
               {isZh
                 ? '该周期暂无跑步记录'
                 : 'No running records in this period'}
@@ -890,24 +1190,50 @@ export function SummaryPage({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell className="text-muted-foreground font-medium">
-                      {isZh ? '周期' : 'Period'}
-                    </TableHeaderCell>
-                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
-                      {isZh ? '跑量' : 'Distance'}
-                    </TableHeaderCell>
-                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
-                      {isZh ? '次数' : 'Runs'}
-                    </TableHeaderCell>
-                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
-                      {isZh ? '时长' : 'Duration'}
-                    </TableHeaderCell>
-                    <TableHeaderCell className="text-muted-foreground text-right font-medium">
-                      {isZh ? '均配速' : 'Avg Pace'}
-                    </TableHeaderCell>
-                    <TableHeaderCell className="text-muted-foreground hidden text-right font-medium sm:table-cell">
-                      {isZh ? '均心率' : 'Avg HR'}
-                    </TableHeaderCell>
+                    <SortHeader
+                      label={isZh ? '周期' : 'Period'}
+                      column="period"
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                      align="left"
+                    />
+                    <SortHeader
+                      label={isZh ? '跑量' : 'Distance'}
+                      column="distance"
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    />
+                    <SortHeader
+                      label={isZh ? '次数' : 'Runs'}
+                      column="count"
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    />
+                    <SortHeader
+                      label={isZh ? '时长' : 'Duration'}
+                      column="duration"
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    />
+                    <SortHeader
+                      label={isZh ? '均配速' : 'Avg Pace'}
+                      column="pace"
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    />
+                    <SortHeader
+                      label={isZh ? '均心率' : 'Avg HR'}
+                      column="hr"
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                      className="hidden sm:table-cell"
+                    />
                     <TableHeaderCell className="text-muted-foreground hidden text-right font-medium md:table-cell">
                       {isZh ? '爬升' : 'Elevation'}
                     </TableHeaderCell>
@@ -918,7 +1244,7 @@ export function SummaryPage({
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {tableRows.map((row) => {
+                  {sortedTableRows.map((row) => {
                     const ratio =
                       maxRowDistanceKm > 0
                         ? Math.min(

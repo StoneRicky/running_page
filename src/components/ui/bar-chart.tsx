@@ -79,6 +79,8 @@ interface BarChartProps<T extends object> {
   showXAxis?: boolean;
   showYAxis?: boolean;
   xAxisInterval?: number | 'preserveStart' | 'preserveEnd' | 'preserveStartEnd';
+  yAxisDomain?: [number | 'auto', number | 'auto'];
+  yAxisWidth?: number;
   maxBarSize?: number;
   barClassName?: string;
   onBarClick?: (row: T, index: number) => void;
@@ -96,6 +98,8 @@ function BarChart<T extends object>({
   showXAxis = true,
   showYAxis = true,
   xAxisInterval = 0,
+  yAxisDomain,
+  yAxisWidth = 40,
   maxBarSize = 44,
   barClassName,
   onBarClick,
@@ -127,6 +131,8 @@ function BarChart<T extends object>({
           )}
           {showYAxis && (
             <YAxis
+              width={yAxisWidth}
+              domain={yAxisDomain}
               tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
               axisLine={false}
               tickLine={false}

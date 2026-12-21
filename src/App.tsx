@@ -249,26 +249,18 @@ function Dashboard() {
               />
             ) : (
               <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-6">
-                {/* Tier 1: StatsCards + ProfileCard on the same top row */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px]">
-                  <StatsCards
-                    activities={filtered}
-                    allActivities={activities}
-                    summary={summary}
-                    year={year}
-                    filter={filter}
-                    onSelectActivity={handleSelectAndFocusMap}
-                    onOpenYearTarget={handleOpenYearTarget}
-                    className="order-2 lg:order-1"
-                  />
-                  <ProfileCard
-                    summary={summary}
-                    onSelectActivity={handleSelectAndFocusMap}
-                    className="order-1 lg:order-2"
-                  />
-                </div>
+                {/* Tier 1: Full-width 4-column KPI strip */}
+                <StatsCards
+                  activities={filtered}
+                  allActivities={activities}
+                  summary={summary}
+                  year={year}
+                  filter={filter}
+                  onSelectActivity={handleSelectAndFocusMap}
+                  onOpenYearTarget={handleOpenYearTarget}
+                />
 
-                {/* Tier 2: Balanced 2-column layout (Left: Hero Map + Heatmap + Footprint/Calendar; Right: ActivityLog + PB at bottom) */}
+                {/* Tier 2: Balanced 2-column layout (Left: Hero Map + Heatmap + Footprint/Calendar; Right: ProfileCard + ActivityLog + PB) */}
                 <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px]">
                   <div className="min-w-0 space-y-6">
                     <div ref={mapSectionRef}>
@@ -311,6 +303,10 @@ function Dashboard() {
                   </div>
 
                   <div className="flex min-w-0 flex-col gap-6">
+                    <ProfileCard
+                      summary={summary}
+                      onSelectActivity={handleSelectAndFocusMap}
+                    />
                     <ActivityLog
                       activities={filtered}
                       years={years}

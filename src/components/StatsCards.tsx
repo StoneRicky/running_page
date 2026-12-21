@@ -3,13 +3,14 @@ import { ArrowUpRight, TrendingDown, TrendingUp } from 'lucide-react';
 import type { Activity, SportFilter, SummaryData } from '@/types';
 import { formatDistance, parseMovingTime } from '@/hooks/useActivities';
 import { useLocale } from '@/hooks/useLocale';
-import { GOALS, DEFAULT_GOAL } from '@/config';
+import {
+  getMonthlyTargetKm,
+  getWeeklyTargetKm,
+  getYearlyTargetKm,
+} from '@/utils/yearTargetUtils';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import {
-  ProgressBar,
-  type ProgressBarProps,
-} from '@/components/ui/progress-bar';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { Tracker, type TrackerBlockProps } from '@/components/ui/tracker';
 import TopProjectedStat from '@/components/TopProjectedStat';
 import { cx } from '@/lib/utils';
@@ -38,10 +39,9 @@ interface KpiGoalCardProps {
   title: string;
   currentText: string;
   unitText: string;
-  targetText: string;
+  targetLabel: string;
   percent: number;
-  progressVariant: ProgressBarProps['variant'];
-  diffPositive: boolean;
+  diff: number;
   diffBadgeText: string;
   metaText: string;
   compareText: string;
@@ -52,10 +52,9 @@ function KpiGoalCard({
   title,
   currentText,
   unitText,
-  targetText,
+  targetLabel,
   percent,
-  progressVariant,
-  diffPositive,
+  diff,
   diffBadgeText,
   metaText,
   compareText,
@@ -65,11 +64,12 @@ function KpiGoalCard({
     0,
     Math.min(100, Number.isFinite(percent) ? percent : 0)
   );
+  const badgeVariant = diff > 0 ? 'success' : diff < 0 ? 'error' : 'neutral';
 
   return (
     <Card
       className={cx(
-        'flex flex-col justify-between gap-4 p-4 transition-colors',
+        'flex flex-col justify-between gap-3 p-4 transition-colors',
         onClick &&
           'cursor-pointer hover:border-gray-300 hover:bg-gray-50/60 dark:hover:border-gray-700 dark:hover:bg-gray-900/50'
       )}
@@ -83,12 +83,12 @@ function KpiGoalCard({
               <ArrowUpRight className="size-3.5 text-gray-400 dark:text-gray-500" />
             )}
           </span>
-          <Badge variant={diffPositive ? 'success' : 'error'}>
-            {diffPositive ? (
+          <Badge variant={badgeVariant}>
+            {diff > 0 ? (
               <TrendingUp className="size-3" />
-            ) : (
+            ) : diff < 0 ? (
               <TrendingDown className="size-3" />
-            )}
+            ) : null}
             <span className="font-mono tabular-nums">{diffBadgeText}</span>
           </Badge>
         </div>
@@ -104,16 +104,21 @@ function KpiGoalCard({
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-gray-500 tabular-nums dark:text-gray-400">
-          <span className="font-mono">
-            {Math.round(clamped)}% &middot; {targetText}
+        <div className="flex items-center justify-between gap-2 text-xs text-gray-500 tabular-nums dark:text-gray-400">
+          <span className="truncate font-mono">{targetLabel}</span>
+          <span className="shrink-0 font-mono font-medium text-gray-900 dark:text-gray-50">
+            {Math.round(clamped)}%
           </span>
-          <span className="font-mono">{metaText}</span>
         </div>
-        <ProgressBar value={clamped} variant={progressVariant} showAnimation />
-        <p className="truncate text-[11px] text-gray-500 dark:text-gray-400">
-          {compareText}
-        </p>
+        <ProgressBar
+          value={clamped}
+          variant={clamped >= 100 ? 'success' : 'default'}
+          showAnimation
+        />
+        <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 tabular-nums dark:border-gray-800/80 dark:text-gray-400">
+          <span className="truncate font-mono">{metaText}</span>
+          <span className="shrink-0">{compareText}</span>
+        </div>
       </div>
     </Card>
   );
@@ -130,7 +135,6 @@ export function StatsCards({
   className,
 }: StatsCardsProps) {
   const { t, locale } = useLocale();
-  const goal = GOALS[filter] ?? DEFAULT_GOAL;
 
   const [now] = useState(() => new Date());
   const refDate = (() => {
@@ -139,13 +143,15 @@ export function StatsCards({
     return Number.isNaN(parsed.getTime()) ? now : parsed;
   })();
   const currentYear = year ?? refDate.getFullYear();
-  const yearlyTargetKm = currentYear;
-  const yearGoalMeters = goal.unit === 'time' ? 0 : yearlyTargetKm * 1000;
-  const monthGoalMeters = goal.unit === 'time' ? 0 : goal.monthly * 1000;
-  const weekGoalMeters = goal.unit === 'time' ? 0 : goal.weekly * 1000;
-  const yearGoalMins = goal.unit === 'time' ? goal.yearly : 0;
-  const monthGoalMins = goal.unit === 'time' ? goal.monthly : 0;
-  const weekGoalMins = goal.unit === 'time' ? goal.weekly : 0;
+  const yearlyTargetKm = getYearlyTargetKm(currentYear);
+  const monthlyTargetKm = getMonthlyTargetKm(
+    refDate.getFullYear(),
+    refDate.getMonth() + 1
+  );
+  const weeklyTargetKm = getWeeklyTargetKm(refDate.getFullYear());
+  const yearGoalMeters = yearlyTargetKm * 1000;
+  const monthGoalMeters = monthlyTargetKm * 1000;
+  const weekGoalMeters = weeklyTargetKm * 1000;
 
   const yearActivities = activities.filter((a) => {
     const d = new Date(a.start_date_local);
@@ -178,14 +184,7 @@ export function StatsCards({
     (s, a) => s + a.distance,
     0
   );
-  const lastYearSeconds = lastYearActivities.reduce(
-    (s, a) => s + parseMovingTime(a.moving_time),
-    0
-  );
-  const yearDiff =
-    goal.unit === 'time'
-      ? yearSeconds - lastYearSeconds
-      : yearDistance - lastYearDistance;
+  const yearDiff = yearDistance - lastYearDistance;
 
   // Current month stats (aligned to refDate)
   const monthActivities = allActivities.filter((a) => {
@@ -235,14 +234,7 @@ export function StatsCards({
     (s, a) => s + a.distance,
     0
   );
-  const lastMonthSeconds = lastMonthActivities.reduce(
-    (s, a) => s + parseMovingTime(a.moving_time),
-    0
-  );
-  const monthDiff =
-    goal.unit === 'time'
-      ? monthSeconds - lastMonthSeconds
-      : monthDistance - lastMonthDistance;
+  const monthDiff = monthDistance - lastMonthDistance;
 
   // Current week stats — week starts on Monday (aligned to refDate)
   const dayOfWeek = refDate.getDay();
@@ -275,38 +267,14 @@ export function StatsCards({
     (s, a) => s + a.distance,
     0
   );
-  const lastWeekSeconds = lastWeekActivities.reduce(
-    (s, a) => s + parseMovingTime(a.moving_time),
-    0
-  );
-  const weekDiff =
-    goal.unit === 'time'
-      ? weekSeconds - lastWeekSeconds
-      : weekDistance - lastWeekDistance;
+  const weekDiff = weekDistance - lastWeekDistance;
 
   const { currentStreak, longestStreak, currentWeekStreak, longestWeekStreak } =
     summary.streaks;
 
-  const unit = filter === 'Run' ? t('runs') : t('activities');
-
-  const yearPercent = Math.min(
-    goal.unit === 'time'
-      ? (yearSeconds / (yearGoalMins * 60)) * 100
-      : (yearDistance / yearGoalMeters) * 100,
-    100
-  );
-  const monthPercent = Math.min(
-    goal.unit === 'time'
-      ? (monthSeconds / (monthGoalMins * 60)) * 100
-      : (monthDistance / monthGoalMeters) * 100,
-    100
-  );
-  const weekPercent = Math.min(
-    goal.unit === 'time'
-      ? (weekSeconds / (weekGoalMins * 60)) * 100
-      : (weekDistance / weekGoalMeters) * 100,
-    100
-  );
+  const yearPercent = Math.min((yearDistance / yearGoalMeters) * 100, 100);
+  const monthPercent = Math.min((monthDistance / monthGoalMeters) * 100, 100);
+  const weekPercent = Math.min((weekDistance / weekGoalMeters) * 100, 100);
 
   // Build 14-day Tremor Tracker data
   const todayKey = toLocalDateStr(now);
@@ -343,31 +311,25 @@ export function StatsCards({
     onClick: d.acts.length > 0 ? () => onSelectActivity(d.acts[0]) : undefined,
   }));
 
-  const formatDiff = (diff: number) =>
-    `${diff >= 0 ? '+' : '-'}${
-      goal.unit === 'time'
-        ? formatHours(Math.abs(diff))
-        : `${formatDistance(Math.abs(diff))} km`
-    }`;
+  const countUnit = locale === 'zh' ? '次' : 'runs';
+  const targetPrefix = locale === 'zh' ? '目标' : 'Target';
+
+  const formatDiff = (diff: number) => {
+    const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
+    return `${sign}${formatDistance(Math.abs(diff))} km`;
+  };
 
   const kpiCards: Array<KpiGoalCardProps & { key: string }> = [
     {
       key: 'yearly',
       title: t('yearlyGoal'),
-      currentText:
-        goal.unit === 'time'
-          ? formatHours(yearSeconds)
-          : formatDistance(yearDistance),
-      unitText: goal.unit === 'time' ? '' : 'km',
-      targetText:
-        goal.unit === 'time'
-          ? `${Math.round(yearGoalMins / 60)}h`
-          : `${yearlyTargetKm} km`,
+      currentText: formatDistance(yearDistance),
+      unitText: 'km',
+      targetLabel: `${targetPrefix} ${yearlyTargetKm} km`,
       percent: yearPercent,
-      progressVariant: yearPercent >= 100 ? 'success' : 'default',
-      diffPositive: yearDiff >= 0,
+      diff: yearDiff,
       diffBadgeText: formatDiff(yearDiff),
-      metaText: `${yearCount} ${unit} · ${formatHours(yearSeconds)}`,
+      metaText: `${yearCount} ${countUnit} · ${formatHours(yearSeconds)}`,
       compareText: t('vsLastYear'),
       onClick: onOpenYearTarget
         ? () => onOpenYearTarget(currentYear)
@@ -376,37 +338,25 @@ export function StatsCards({
     {
       key: 'monthly',
       title: t('monthlyGoal'),
-      currentText:
-        goal.unit === 'time'
-          ? formatHours(monthSeconds)
-          : formatDistance(monthDistance),
-      unitText: goal.unit === 'time' ? '' : 'km',
-      targetText:
-        goal.unit === 'time'
-          ? `${Math.round(monthGoalMins / 60)}h`
-          : `${goal.monthly} km`,
+      currentText: formatDistance(monthDistance),
+      unitText: 'km',
+      targetLabel: `${targetPrefix} ${monthlyTargetKm.toFixed(1)} km`,
       percent: monthPercent,
-      progressVariant: 'success',
-      diffPositive: monthDiff >= 0,
+      diff: monthDiff,
       diffBadgeText: formatDiff(monthDiff),
-      metaText: `${monthCount} ${unit} · ${formatHours(monthSeconds)}`,
+      metaText: `${monthCount} ${countUnit} · ${formatHours(monthSeconds)}`,
       compareText: t('vsLastMonth'),
     },
     {
       key: 'weekly',
       title: locale === 'zh' ? '周目标' : 'WEEKLY GOAL',
-      currentText:
-        goal.unit === 'time'
-          ? formatHours(weekSeconds)
-          : formatDistance(weekDistance),
-      unitText: goal.unit === 'time' ? '' : 'km',
-      targetText:
-        goal.unit === 'time' ? `${weekGoalMins}m` : `${goal.weekly} km`,
+      currentText: formatDistance(weekDistance),
+      unitText: 'km',
+      targetLabel: `${targetPrefix} ${weeklyTargetKm.toFixed(1)} km`,
       percent: weekPercent,
-      progressVariant: weekPercent >= 100 ? 'success' : 'default',
-      diffPositive: weekDiff >= 0,
+      diff: weekDiff,
       diffBadgeText: formatDiff(weekDiff),
-      metaText: `${weekCount} ${unit} · ${formatHours(weekSeconds)}`,
+      metaText: `${weekCount} ${countUnit} · ${formatHours(weekSeconds)}`,
       compareText: locale === 'zh' ? 'vs 上周同期' : 'vs last week',
     },
   ];
@@ -414,7 +364,7 @@ export function StatsCards({
   return (
     <div
       className={cx(
-        'grid h-full grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4',
+        'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4',
         className
       )}
     >
@@ -423,7 +373,7 @@ export function StatsCards({
       ))}
 
       {/* Streak + Tremor Tracker */}
-      <Card className="flex flex-col justify-between gap-4 p-4">
+      <Card className="flex flex-col justify-between gap-3 p-4">
         <div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -450,8 +400,8 @@ export function StatsCards({
               {activeIn14Days}/14
             </span>
           </div>
-          <Tracker data={trackerData} className="h-7" />
-          <div className="flex items-center justify-between text-[11px] text-gray-500 tabular-nums dark:text-gray-400">
+          <Tracker data={trackerData} className="h-6" />
+          <div className="flex items-center justify-between border-t border-gray-100 pt-2.5 text-[11px] text-gray-500 tabular-nums dark:border-gray-800/80 dark:text-gray-400">
             <span>
               {t('longest')}: {longestStreak} {t('days')} / {longestWeekStreak}{' '}
               {t('weeks')}
@@ -461,7 +411,7 @@ export function StatsCards({
       </Card>
 
       {/* Mobile projected row shortcut */}
-      <div className="sm:col-span-2 md:hidden">
+      <div className="sm:col-span-2 lg:hidden">
         <Card className="overflow-hidden p-0">
           <TopProjectedStat
             activities={allActivities}

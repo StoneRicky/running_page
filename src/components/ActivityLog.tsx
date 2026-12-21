@@ -6,6 +6,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cx } from '@/lib/utils';
 
 interface ActivityLogProps {
@@ -90,30 +91,29 @@ export function ActivityLog({
       </div>
 
       {/* Distance filter */}
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-1.5">
-        {(
-          [
-            ['all', t('all')],
-            ['10', '10km+'],
-            ['20', '20km+'],
-            ['40', '40km+'],
-          ] as [DistanceFilter, string][]
-        ).map(([val, label]) => (
-          <Button
-            key={val}
-            type="button"
-            variant={distFilter === val ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => {
-              setDistFilter(val);
-              setPage(0);
-            }}
-            className="h-7 rounded-md px-2.5 text-xs"
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <Tabs
+        value={distFilter}
+        onValueChange={(val) => {
+          setDistFilter(val as DistanceFilter);
+          setPage(0);
+        }}
+        className="mb-3 shrink-0"
+      >
+        <TabsList variant="solid" className="grid w-full grid-cols-4">
+          {(
+            [
+              ['all', t('all')],
+              ['10', '10km+'],
+              ['20', '20km+'],
+              ['40', '40km+'],
+            ] as [DistanceFilter, string][]
+          ).map(([val, label]) => (
+            <TabsTrigger key={val} value={val} className="text-xs">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {/* Single-row aligned activity list */}
       {pageData.length === 0 ? (

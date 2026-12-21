@@ -24,19 +24,3 @@ locale: zh
 
 # 默认主题：system（跟随系统）| light（浅色）| dark（深色）
 theme: system
-
-# ── 运动目标 ──────────────────────────────────────────────────────────────────
-# unit: distance → 单位 km
-
-goals:
-  all:
-    yearly: 2000
-    monthly: 150
-    weekly: 35
-    unit: distance
-
-  Run:
-    yearly: 2000
-    monthly: 150
-    weekly: 35
-    unit: distance
