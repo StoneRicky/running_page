@@ -28,6 +28,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         globIgnores: ['404.html'],
+        navigateFallbackDenylist: [/\/tremor(\/|$)/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
