@@ -2,8 +2,10 @@ import type * as React from 'react';
 import {
   Bar,
   CartesianGrid,
-  BarChart as RechartsBarChart,
+  ComposedChart,
+  ReferenceLine,
   ResponsiveContainer,
+  Scatter,
   Tooltip,
   XAxis,
   YAxis,
@@ -69,6 +71,36 @@ function DefaultChartTooltip({
   );
 }
 
+interface TargetTickShapeProps {
+  cx?: number;
+  cy?: number;
+  halfWidth: number;
+}
+
+function TargetTickShape({ cx: x, cy: y, halfWidth }: TargetTickShapeProps) {
+  if (typeof x !== 'number' || typeof y !== 'number' || Number.isNaN(y)) {
+    return <g />;
+  }
+  return (
+    <line
+      x1={x - halfWidth}
+      x2={x + halfWidth}
+      y1={y}
+      y2={y}
+      stroke="#f59e0b"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      pointerEvents="none"
+    />
+  );
+}
+
+interface BarChartReferenceLine {
+  value: number;
+  label?: string;
+  color?: string;
+}
+
 interface BarChartProps<T extends object> {
   data: T[];
   index: keyof T & string;
@@ -83,6 +115,8 @@ interface BarChartProps<T extends object> {
   yAxisWidth?: number;
   maxBarSize?: number;
   barClassName?: string;
+  targetKey?: keyof T & string;
+  referenceLine?: BarChartReferenceLine;
   onBarClick?: (row: T, index: number) => void;
   customTooltip?: React.ReactElement;
   className?: string;
@@ -102,16 +136,21 @@ function BarChart<T extends object>({
   yAxisWidth = 40,
   maxBarSize = 44,
   barClassName,
+  targetKey,
+  referenceLine,
   onBarClick,
   customTooltip,
   className,
 }: BarChartProps<T>) {
+  const tickHalfWidth = data.length <= 6 ? 24 : data.length <= 14 ? 16 : 6;
+  const refColor = referenceLine?.color ?? '#f59e0b';
+
   return (
     <div className={cx('h-[260px] w-full min-w-0', className)}>
       <ResponsiveContainer width="100%" height="100%">
-        <RechartsBarChart
+        <ComposedChart
           data={data}
-          margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+          margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
         >
           {showGridLines && (
             <CartesianGrid
@@ -171,10 +210,49 @@ function BarChart<T extends object>({
               />
             );
           })}
-        </RechartsBarChart>
+          {referenceLine && (
+            <ReferenceLine
+              y={referenceLine.value}
+              stroke={refColor}
+              strokeDasharray="4 4"
+              strokeWidth={1.5}
+              ifOverflow="extendDomain"
+              label={
+                referenceLine.label
+                  ? {
+                      value: referenceLine.label,
+                      position: 'insideTopRight',
+                      fill: refColor,
+                      fontSize: 11,
+                    }
+                  : undefined
+              }
+            />
+          )}
+          {targetKey && (
+            <Scatter
+              dataKey={targetKey}
+              isAnimationActive={false}
+              legendType="none"
+              shape={(shapeProps: unknown) => {
+                const { cx: pointX, cy: pointY } = shapeProps as {
+                  cx?: number;
+                  cy?: number;
+                };
+                return (
+                  <TargetTickShape
+                    cx={pointX}
+                    cy={pointY}
+                    halfWidth={tickHalfWidth}
+                  />
+                );
+              }}
+            />
+          )}
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-export { BarChart, type BarChartProps };
+export { BarChart, type BarChartProps, type BarChartReferenceLine };

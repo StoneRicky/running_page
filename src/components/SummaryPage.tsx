@@ -153,6 +153,36 @@ function SummaryChartTooltip({
           </span>
         </div>
       )}
+      {activeMetric === 'distance' && row.targetKm > 0 && (
+        <div className="mt-1.5 border-t border-dashed border-gray-200 pt-1.5 dark:border-gray-800">
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+              <span className="inline-block h-[2.5px] w-2.5 rounded-full bg-amber-500" />
+              {isZh ? '目标' : 'Target'}
+            </span>
+            <span className="font-mono font-medium tabular-nums">
+              {row.targetKm.toFixed(1)} km
+            </span>
+          </div>
+          {(() => {
+            const diff = Number((row.distanceKm - row.targetKm).toFixed(1));
+            return (
+              <div className="mt-0.5 text-right font-mono text-[11px] tabular-nums">
+                <span
+                  className={cx(
+                    'font-semibold',
+                    diff >= 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-gray-500 dark:text-gray-400'
+                  )}
+                >
+                  {diff >= 0 ? `+${diff.toFixed(1)}` : diff.toFixed(1)} km
+                </span>
+              </div>
+            );
+          })()}
+        </div>
+      )}
     </div>
   );
 }
@@ -983,9 +1013,30 @@ export function SummaryPage({
       <Card className="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
-              {chartTitle}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+                {chartTitle}
+              </h2>
+              {chartMetric === 'distance' && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+                  <span
+                    className={cx(
+                      'inline-block w-3 bg-amber-500',
+                      dimension === 'day'
+                        ? 'h-[1.5px] border-t border-dashed border-amber-500 bg-transparent'
+                        : 'h-[2.5px] rounded-full'
+                    )}
+                  />
+                  {dimension === 'day'
+                    ? isZh
+                      ? '日均目标'
+                      : 'Daily target'
+                    : isZh
+                      ? '目标线'
+                      : 'Target'}
+                </span>
+              )}
+            </div>
             {!isMobile && (
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                 {chartHint}
@@ -1023,6 +1074,24 @@ export function SummaryPage({
           yAxisDomain={chartConfig.yAxisDomain}
           xAxisInterval={dimension === 'day' ? 1 : 0}
           barClassName={isMobile ? undefined : 'cursor-pointer'}
+          targetKey={
+            chartMetric === 'distance' &&
+            (dimension === 'year' || dimension === 'month')
+              ? 'targetKm'
+              : undefined
+          }
+          referenceLine={
+            chartMetric === 'distance' &&
+            dimension === 'day' &&
+            chartRows.length > 0
+              ? {
+                  value: chartRows[0].targetKm,
+                  label: isZh
+                    ? `日均目标 ${chartRows[0].targetKm.toFixed(1)} km`
+                    : `Daily ${chartRows[0].targetKm.toFixed(1)} km`,
+                }
+              : undefined
+          }
           customTooltip={
             <SummaryChartTooltip isZh={isZh} activeMetric={chartMetric} />
           }

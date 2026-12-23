@@ -1,6 +1,10 @@
 import type { Activity } from '@/types';
 import { parseMovingTime } from '@/hooks/useActivities';
-import { getTotalDaysInYear } from '@/utils/yearTargetUtils';
+import {
+  getMonthlyTargetKm,
+  getTotalDaysInYear,
+  getYearlyTargetKm,
+} from '@/utils/yearTargetUtils';
 import type { AvailableChartColorsKeys } from '@/components/ui/chart-utils';
 
 export type Dimension = 'year' | 'month' | 'day';
@@ -12,6 +16,7 @@ export interface PeriodRow {
   chartLabel: string;
   distanceMeters: number;
   distanceKm: number;
+  targetKm: number;
   durationHours: number;
   avgPaceSec: number | null;
   count: number;
@@ -159,10 +164,12 @@ function buildPeriodRow(params: {
   label: string;
   chartLabel: string;
   items: Activity[];
+  targetKm: number;
   drillYear?: number;
   drillMonth?: number;
 }): PeriodRow {
-  const { key, label, chartLabel, items, drillYear, drillMonth } = params;
+  const { key, label, chartLabel, items, targetKm, drillYear, drillMonth } =
+    params;
   const sorted = [...items].sort((a, b) =>
     b.start_date_local.localeCompare(a.start_date_local)
   );
@@ -175,6 +182,7 @@ function buildPeriodRow(params: {
     chartLabel,
     distanceMeters: metrics.distanceMeters,
     distanceKm,
+    targetKm,
     durationHours: Number((metrics.totalSeconds / 3600).toFixed(2)),
     avgPaceSec: metrics.avgPaceSec,
     count: sorted.length,
@@ -320,6 +328,7 @@ export function computeSummaryAnalytics(params: {
         label: isZh ? `${yr}年` : String(yr),
         chartLabel: String(yr),
         items: byYear.get(yr) ?? [],
+        targetKm: getYearlyTargetKm(yr),
         drillYear: yr,
       })
     );
@@ -343,12 +352,18 @@ export function computeSummaryAnalytics(params: {
           : `${selectedYear}-${String(m).padStart(2, '0')}`,
         chartLabel: isZh ? `${m}月` : `M${m}`,
         items: byMonth.get(m) ?? [],
+        targetKm: Number(getMonthlyTargetKm(selectedYear, m).toFixed(1)),
         drillYear: selectedYear,
         drillMonth: m,
       });
     });
   } else {
     const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+    const dailyTargetKm = Number(
+      (
+        getYearlyTargetKm(selectedYear) / getTotalDaysInYear(selectedYear)
+      ).toFixed(2)
+    );
     const byDay = new Map<number, Activity[]>();
     for (let d = 1; d <= daysInMonth; d += 1) {
       byDay.set(d, []);
@@ -367,6 +382,7 @@ export function computeSummaryAnalytics(params: {
         label: dateStr,
         chartLabel: String(d),
         items: byDay.get(d) ?? [],
+        targetKm: dailyTargetKm,
       });
     });
   }
